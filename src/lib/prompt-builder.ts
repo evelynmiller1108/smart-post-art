@@ -8,8 +8,8 @@ export interface PromptInput {
   title: string;
   keywords: string;
   style: StylePref;
-  extra?: string;
-  referenceSummary?: string;
+  extra?: string | undefined;
+  referenceSummary?: string | undefined;
 }
 
 const STYLE_TEXT: Record<StylePref, string> = {

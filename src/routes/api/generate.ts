@@ -22,10 +22,10 @@ function err(message: string, status = 400) {
 function dataUrlToBlob(d: string): Blob {
   const m = d.match(/^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/);
   if (!m) throw new Error("参考图格式无效");
-  const bin = atob(m[3]);
+  const bin = atob(m[3]!);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: m[1] });
+  return new Blob([arr], { type: m[1]! });
 }
 
 async function readError(res: Response) {
