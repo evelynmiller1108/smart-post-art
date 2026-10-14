@@ -80,10 +80,10 @@ function Index() {
 
   function validate() {
     const e: Record<string, string> = {};
-    if (!account) e.account = "请选择账号";
-    if (!category) e.category = "请选择分类";
-    if (!title.trim()) e.title = "请填写封面标题";
-    if (parseKeywords(keywords).length === 0) e.keywords = "请至少填写一个关键词，用逗号分隔";
+    if (!account) e["account"] = "请选择账号";
+    if (!category) e["category"] = "请选择分类";
+    if (!title.trim()) e["title"] = "请填写封面标题";
+    if (parseKeywords(keywords).length === 0) e["keywords"] = "请至少填写一个关键词，用逗号分隔";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -175,13 +175,13 @@ function Index() {
           <section className="rounded-2xl border bg-card p-7 shadow-card">
             <h2 className="text-base font-semibold">封面配置</h2>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Field label="账号" required error={errors.account}>
+              <Field label="账号" required error={errors["account"]}>
                 <select className={field} value={account} onChange={(e) => { setAccount(e.target.value); setCategory(categoryAfterAccountChange(e.target.value)); }}>
                   <option value="">请选择账号</option>
                   {BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
                 </select>
               </Field>
-              <Field label="分类" required error={errors.category}>
+              <Field label="分类" required error={errors["category"]}>
                 <select className={field} value={category} disabled={!brand} onChange={(e) => setCategory(e.target.value)}>
                   <option value="">{brand ? "请选择分类" : "请先选择账号"}</option>
                   {brand?.categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -197,10 +197,10 @@ function Index() {
             )}
 
             <div className="mt-5 grid gap-5">
-              <Field label="封面标题" required error={errors.title}>
+              <Field label="封面标题" required error={errors["title"]}>
                 <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如：实探世界人工智能大会" maxLength={40} />
               </Field>
-              <Field label="关键词" required error={errors.keywords} hint="多个关键词用逗号分隔">
+              <Field label="关键词" required error={errors["keywords"]} hint="多个关键词用逗号分隔">
                 <input className={field} value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="大模型，机器人，展会" />
               </Field>
               <Field label="风格偏好">
@@ -290,7 +290,7 @@ function Index() {
   );
 }
 
-function Field({ label, required, error, hint, children }: { label: string; required?: boolean; error?: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, required, error, hint, children }: { label: string; required?: boolean | undefined; error?: string | undefined; hint?: string | undefined; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium">
