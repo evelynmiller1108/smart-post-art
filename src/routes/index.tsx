@@ -168,7 +168,7 @@ function Index() {
               <Field label="账号" required error={errors["account"]}>
                 <select className={field} value={account} onChange={(e) => { setAccount(e.target.value); setCategory(categoryAfterAccountChange(e.target.value)); }}>
                   <option value="">请选择账号</option>
-                  {BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+                  {PUBLIC_BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
                 </select>
               </Field>
               <Field label="分类" required error={errors["category"]}>
