@@ -11,3 +11,4 @@
 
 - Account cover rules live in src/lib/brands/*.ts, condensed from the original Skill files kept in src/skills/; update both together. Why: the Skill files are the source of truth.
 - Fixed account logos are composited client-side onto the generated image (src/lib/compose-cover.ts), never drawn by the model. Why: the Skill forbids AI-redrawn logos.
+- Account visual rules and per-column footer copy stay server-only: the browser imports src/lib/brands/public.ts (names, categories, logo flag) and never src/lib/brands/index.ts or prompt-builder, and no API response returns the built prompt. Why: the rules are a proprietary asset and must not render on the page or ship in the client bundle.
