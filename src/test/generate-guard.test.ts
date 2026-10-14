@@ -16,6 +16,8 @@ describe("生成接口的账号/分类校验", () => {
 
   beforeAll(() => {
     process.env["IMAGE_API_KEY"] = "test-key";
+    // 指向本地不可达地址，确保测试不触碰真实图像服务
+    process.env["IMAGE_API_BASE_URL"] = "http://127.0.0.1:9/v1";
     const handlers = (Route.options as { server?: { handlers?: { POST?: Handler } } }).server?.handlers;
     if (!handlers?.POST) throw new Error("generate 路由缺少 POST handler");
     handler = handlers.POST;
