@@ -118,7 +118,8 @@ export const Route = createFileRoute("/api/generate")({
             image = `data:${r.headers.get("content-type") || "image/png"};base64,${btoa(s)}`;
           }
           if (!image) return err("图像服务未返回图片（缺少 url 或 b64_json）", 502);
-          return Response.json({ image, size, usedReferences: useEdits, prompt });
+          // 提示词内含账号视觉规则，不下发给浏览器
+          return Response.json({ image, size, usedReferences: useEdits });
         }
         return err(`服务商不支持任何竖版尺寸：${lastError}`);
       },
