@@ -28,6 +28,10 @@ const UPLOADS: { key: UploadKey; label: string; multiple: boolean; hint: string 
   { key: "kv", label: "KV / 背景参考图", multiple: true, hint: "主视觉与背景氛围" },
 ];
 
+const TITLE_IDEAS = ["实探世界人工智能大会", "AI硬件新品首发", "大模型一年走到哪了"];
+const KEYWORD_IDEAS = ["大模型，机器人，展会", "AI硬件，供应链，量产", "AI应用，创业，融资"];
+const EXTRA_IDEAS = ["主色调偏冷，人物放在右下角", "留白多一些，标题放在上方", "画面更纪实，不要科幻感"];
+
 type Config = { configured: boolean; baseUrl: string; model: string; supportsEdits: boolean };
 
 const readFile = (f: File) =>
@@ -68,6 +72,28 @@ function Index() {
   const brand = getPublicBrand(account);
   const totalUploads = Object.values(uploads).flat().length;
   const stage = progress < 25 ? "正在准备账号规范" : progress < 65 ? "AI 正在绘制画面" : progress < 90 ? "正在细化文字与版式" : "正在收尾合成";
+  const titleIdeas = category ? [`${category} 现场实录`, ...TITLE_IDEAS] : TITLE_IDEAS;
+
+  function clearError(k: string) {
+    setErrors((e) => (e[k] ? { ...e, [k]: "" } : e));
+  }
+
+  function pickTitle(v: string) {
+    setTitle(v);
+    clearError("title");
+  }
+
+  function pickKeywords(v: string) {
+    const cur = parseKeywords(keywords);
+    const add = parseKeywords(v).filter((k) => !cur.includes(k));
+    setKeywords([...cur, ...add].join("，"));
+    clearError("keywords");
+  }
+
+  function pickExtra(v: string) {
+    const cur = extra.trim();
+    setExtra(cur ? (cur.includes(v) ? cur : `${cur}；${v}`) : v);
+  }
 
   async function addFiles(key: UploadKey, files: FileList | File[], multiple: boolean) {
     setUploadError("");
@@ -129,7 +155,7 @@ function Index() {
   }
 
   const field =
-    "w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/12";
+    "w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/12";
 
   return (
     <div className="min-h-screen bg-dots-soft">
@@ -216,10 +242,12 @@ function Index() {
                 </div>
               </div>
 
-              <Field label="封面标题" required error={errors["title"]}>
+              <Field label="封面标题" required error={errors["title"]}
+                ideas={{ items: titleIdeas, onPick: pickTitle, hasValue: title.trim() !== "", onClear: () => setTitle("") }}>
                 <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如：实探世界人工智能大会" maxLength={40} />
               </Field>
-              <Field label="关键词" required error={errors["keywords"]} hint="多个关键词用逗号分隔">
+              <Field label="关键词" required error={errors["keywords"]} hint="多个关键词用逗号分隔"
+                ideas={{ items: KEYWORD_IDEAS, onPick: pickKeywords, hasValue: keywords.trim() !== "", onClear: () => setKeywords("") }}>
                 <input className={field} value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="大模型，机器人，展会" />
               </Field>
               <Field label="风格偏好">
@@ -257,7 +285,8 @@ function Index() {
                 ))}
               </div>
 
-              <Field label="额外要求" hint="可选">
+              <Field label="额外要求" hint="可选"
+                ideas={{ items: EXTRA_IDEAS, onPick: pickExtra, hasValue: extra.trim() !== "", onClear: () => setExtra("") }}>
                 <textarea className={`${field} min-h-24 resize-y leading-relaxed`} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="例如：主色调偏冷，人物放在右下角" />
               </Field>
 
@@ -359,6 +388,25 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
+function IdeaRow({ items, onPick, hasValue, onClear }: { items: string[]; onPick: (v: string) => void; hasValue: boolean; onClear: () => void }) {
+  return (
+    <span className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="text-[11px] font-medium text-muted-foreground">默认提示词</span>
+      {items.map((it) => (
+        <button key={it} type="button" onClick={() => onPick(it)}
+          className="rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:border-primary/45 hover:bg-accent hover:text-accent-foreground">
+          {it}
+        </button>
+      ))}
+      {hasValue && (
+        <button type="button" onClick={onClear} className="ml-1 text-[11px] font-semibold text-primary transition hover:underline">
+          清空
+        </button>
+      )}
+    </span>
+  );
+}
+
 function SelectWrap({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
@@ -370,7 +418,9 @@ function SelectWrap({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Field({ label, required, error, hint, children }: { label: string; required?: boolean | undefined; error?: string | undefined; hint?: string | undefined; children: React.ReactNode }) {
+type Ideas = { items: string[]; onPick: (v: string) => void; hasValue: boolean; onClear: () => void };
+
+function Field({ label, required, error, hint, ideas, children }: { label: string; required?: boolean | undefined; error?: string | undefined; hint?: string | undefined; ideas?: Ideas | undefined; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">
@@ -378,7 +428,8 @@ function Field({ label, required, error, hint, children }: { label: string; requ
         {hint && <span className="ml-2 text-xs font-normal text-muted-foreground">{hint}</span>}
       </span>
       {children}
-      {error && <span className="mt-1 block text-xs font-medium text-destructive">{error}</span>}
+      {ideas && <IdeaRow items={ideas.items} onPick={ideas.onPick} hasValue={ideas.hasValue} onClear={ideas.onClear} />}
+      {error && <span className="mt-1.5 block text-xs font-medium text-destructive">{error}</span>}
     </label>
   );
 }
