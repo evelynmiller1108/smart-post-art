@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getBrand, categoryAfterAccountChange } from "@/lib/brands";
+import { getPublicBrand, PUBLIC_BRANDS } from "@/lib/brands/public";
 
 describe("账号分类", () => {
   it("AI圈PC探姐 分类", () => {
@@ -10,5 +11,21 @@ describe("账号分类", () => {
   });
   it("切换账号重置分类", () => {
     expect(categoryAfterAccountChange("AI前沿实验室")).toBe("");
+  });
+});
+
+describe("账号视觉规则不外漏", () => {
+  it("浏览器端账号资料不含规则与底部文案", () => {
+    expect(PUBLIC_BRANDS.length).toBe(2);
+    for (const b of PUBLIC_BRANDS) {
+      expect(b).not.toHaveProperty("rules");
+      expect(b).not.toHaveProperty("footerText");
+      expect(b).not.toHaveProperty("isStarter");
+    }
+  });
+  it("浏览器端与服务端栏目一致", () => {
+    for (const b of PUBLIC_BRANDS) {
+      expect(getPublicBrand(b.name)?.categories).toEqual(getBrand(b.name)?.categories);
+    }
   });
 });
