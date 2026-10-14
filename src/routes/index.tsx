@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { BRANDS, getBrand, categoryAfterAccountChange } from "@/lib/brands";
 import { parseKeywords, type StylePref } from "@/lib/prompt-builder";
+import { composeCover } from "@/lib/compose-cover";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -108,7 +109,9 @@ function Index() {
       const j = await res.json().catch(() => ({ error: `服务器返回异常（${res.status}）` }));
       if (!res.ok || !j.image) throw new Error(j.error || "生成失败");
       setProgress(100);
-      setResult(j);
+      // 只展示合成后的最终图（含官方账号 Logo），不展示中间图
+      const finalImage = await composeCover(j.image, brand?.accountLogo);
+      setResult({ ...j, image: finalImage });
     } catch (e) {
       setApiError((e as Error).message);
     } finally {
@@ -118,21 +121,8 @@ function Index() {
 
   async function download() {
     if (!result) return;
-    const img = new Image();
-    img.src = result.image;
-    await img.decode();
-    const W = 1086, H = 1448;
-    const c = document.createElement("canvas");
-    c.width = W; c.height = H;
-    const ctx = c.getContext("2d")!;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    // 等比裁切填充 3:4
-    const s = Math.max(W / img.width, H / img.height);
-    const w = img.width * s, h = img.height * s;
-    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
     const a = document.createElement("a");
-    a.href = c.toDataURL("image/png");
+    a.href = result.image;
     a.download = `${title.trim() || "封面"}-1086x1448.png`;
     a.click();
   }

@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Account cover rules live in src/lib/brands/*.ts, condensed from the original Skill files kept in src/skills/; update both together. Why: the Skill files are the source of truth.
+- Fixed account logos are composited client-side onto the generated image (src/lib/compose-cover.ts), never drawn by the model. Why: the Skill forbids AI-redrawn logos.
