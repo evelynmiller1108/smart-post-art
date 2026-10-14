@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BRANDS, getBrand, categoryAfterAccountChange } from "@/lib/brands";
-import { parseKeywords, type StylePref } from "@/lib/prompt-builder";
+import { PUBLIC_BRANDS, getPublicBrand, categoryAfterAccountChange } from "@/lib/brands/public";
+import { parseKeywords, type StylePref } from "@/lib/keywords";
 import { composeCover } from "@/lib/compose-cover";
 
 export const Route = createFileRoute("/")({
@@ -65,7 +65,7 @@ function Index() {
     return () => clearInterval(t);
   }, [loading]);
 
-  const brand = getBrand(account);
+  const brand = getPublicBrand(account);
   const totalUploads = Object.values(uploads).flat().length;
 
   async function addFiles(key: UploadKey, files: FileList | File[], multiple: boolean) {
@@ -168,7 +168,7 @@ function Index() {
               <Field label="账号" required error={errors["account"]}>
                 <select className={field} value={account} onChange={(e) => { setAccount(e.target.value); setCategory(categoryAfterAccountChange(e.target.value)); }}>
                   <option value="">请选择账号</option>
-                  {BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+                  {PUBLIC_BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
                 </select>
               </Field>
               <Field label="分类" required error={errors["category"]}>
@@ -179,12 +179,6 @@ function Index() {
               </Field>
             </div>
 
-            {brand && (
-              <div className="mt-4 rounded-lg bg-secondary p-4 text-xs text-secondary-foreground">
-                <p className="font-semibold">{brand.isStarter ? "初始视觉规则（占位，非原始 Skill 文件）" : "账号视觉规则"}</p>
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-4">{brand.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-              </div>
-            )}
 
             <div className="mt-5 grid gap-5">
               <Field label="封面标题" required error={errors["title"]}>

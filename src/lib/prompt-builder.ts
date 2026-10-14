@@ -1,6 +1,7 @@
 import { getBrand } from "./brands";
+import { parseKeywords, type StylePref } from "./keywords";
 
-export type StylePref = "auto" | "strict" | "creative";
+export { parseKeywords, type StylePref };
 
 export interface PromptInput {
   account: string;
@@ -18,10 +19,7 @@ const STYLE_TEXT: Record<StylePref, string> = {
   creative: "在账号规范内允许更有创意的构图与视觉表达",
 };
 
-export function parseKeywords(raw: string): string[] {
-  return raw.split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
-}
-
+/** 仅服务端调用：提示词内含账号视觉规则，不得下发到浏览器 */
 export function buildPrompt(i: PromptInput): string {
   const brand = getBrand(i.account);
   if (!brand) throw new Error("未知账号");

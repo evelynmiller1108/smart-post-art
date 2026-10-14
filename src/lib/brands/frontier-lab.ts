@@ -1,13 +1,19 @@
 // 正式规则：精简自 src/skills/ai-frontier-lab-covers/（用户提供的 SKILL.md 与 visual-system.md）。
 // 账号 Logo 不交给模型绘制，而是在浏览器中用原图合成到左上角（见 src/lib/compose-cover.ts）。
-import type { BrandProfile } from "./types";
+import type { BrandProfile, BrandPublic } from "./types";
 
-export const frontierLab: BrandProfile = {
+/** 可下发到浏览器：只有账号名、栏目与「需要合成官方 Logo」这一标识 */
+export const frontierLabPublic: BrandPublic = {
   id: "frontier-lab",
   name: "AI前沿实验室",
   categories: ["AI资讯", "AI产品", "AI工具"],
-  isStarter: false,
   accountLogo: "frontier",
+};
+
+/** 仅服务端使用：视觉规则，不下发给浏览器 */
+export const frontierLab: BrandProfile = {
+  ...frontierLabPublic,
+  isStarter: false,
   rules: [
     "画布3:4竖版；冷白/纯白底，科技蓝为主色，少量浅蓝笔刷、网点、像素方块、软件窗口轮廓，大量留白",
     "左上角约260×140px区域必须完全留白（账号Logo将由系统用官方原图合成），禁止生成或临摹任何账号Logo",

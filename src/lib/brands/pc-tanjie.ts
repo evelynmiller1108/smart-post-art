@@ -1,10 +1,16 @@
 // 正式规则：精简自 src/skills/pc-ai-tanjie-covers/（用户提供的 SKILL.md、layout.md、design.md、prompt.md）。
-import type { BrandProfile } from "./types";
+import type { BrandProfile, BrandPublic } from "./types";
 
-export const pcTanjie: BrandProfile = {
+/** 可下发到浏览器：只有账号名与栏目 */
+export const pcTanjiePublic: BrandPublic = {
   id: "pc-tanjie",
   name: "AI圈PC探姐",
   categories: ["AI探展", "AI资讯", "AI产品", "AI工具", "AI探店", "AI探厂"],
+};
+
+/** 仅服务端使用：视觉规则与底部文案，不下发给浏览器 */
+export const pcTanjie: BrandProfile = {
+  ...pcTanjiePublic,
   isStarter: false,
   rules: [
     "画布1086×1448竖版；固定顶栏：左上黑色粗黑体账号名「PC圈AI探姐」，右上白底黑描边圆角胶囊内居中写栏目名",
