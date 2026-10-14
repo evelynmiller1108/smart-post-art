@@ -1,0 +1,127 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { buildPrompt, parseKeywords, type StylePref } from "@/lib/prompt-builder";
+import { getBrand } from "@/lib/brands";
+
+const SIZES = ["1024x1536", "1024x1792", "768x1024", "1024x1024"];
+const MAX_REFS = 8;
+
+interface Body {
+  account: string;
+  category: string;
+  title: string;
+  keywords: string;
+  style: StylePref;
+  extra?: string;
+  images?: { kind: string; dataUrl: string; name: string }[];
+}
+
+function err(message: string, status = 400) {
+  return Response.json({ error: message }, { status });
+}
+
+function dataUrlToBlob(d: string): Blob {
+  const m = d.match(/^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/);
+  if (!m) throw new Error("参考图格式无效");
+  const bin = atob(m[3]!);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: m[1]! });
+}
+
+async function readError(res: Response) {
+  const t = await res.text();
+  try {
+    const j = JSON.parse(t);
+    return j?.error?.message || j?.message || t;
+  } catch {
+    return t || res.statusText;
+  }
+}
+
+export const Route = createFileRoute("/api/generate")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const key = process.env["IMAGE_API_KEY"];
+        if (!key) return err("服务端未配置 IMAGE_API_KEY，已阻止调用生成接口。", 503);
+        const base = (process.env["IMAGE_API_BASE_URL"] || "https://mee3.ai/v1").replace(/\/+$/, "");
+        const model = process.env["IMAGE_API_MODEL"] || "gpt-image-2.5-flare";
+        const supportsEdits = process.env["IMAGE_API_SUPPORTS_EDITS"] === "true";
+
+        let b: Body;
+        try {
+          b = await request.json();
+        } catch {
+          return err("请求格式错误");
+        }
+        const brand = getBrand(b.account);
+        if (!brand) return err("请选择有效账号");
+        if (!brand.categories.includes(b.category)) return err("分类与账号不匹配");
+        if (!b.title?.trim()) return err("请填写封面标题");
+        if (parseKeywords(b.keywords || "").length === 0) return err("请填写关键词");
+        if (!["auto", "strict", "creative"].includes(b.style)) return err("风格偏好无效");
+
+        const images = (b.images || []).slice(0, MAX_REFS);
+        const useEdits = supportsEdits && images.length > 0;
+        const referenceSummary = useEdits
+          ? `已附参考图：${images.map((i) => i.kind).join("、")}。请保留人物身份、Logo与产品外观的真实性。`
+          : undefined;
+        const prompt = buildPrompt({ ...b, referenceSummary });
+
+        let lastError = "";
+        for (const size of SIZES) {
+          let res: Response;
+          try {
+            if (useEdits) {
+              const fd = new FormData();
+              fd.append("model", model);
+              fd.append("prompt", prompt);
+              fd.append("size", size);
+              fd.append("n", "1");
+              images.forEach((img, i) => {
+                const blob = dataUrlToBlob(img.dataUrl);
+                fd.append("image[]", blob, img.name || `ref-${i}.png`);
+              });
+              res = await fetch(`${base}/images/edits`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${key}` },
+                body: fd,
+              });
+            } else {
+              res = await fetch(`${base}/images/generations`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ model, prompt, size, n: 1 }),
+              });
+            }
+          } catch (e) {
+            return err(`无法连接图像服务：${(e as Error).message}`, 502);
+          }
+
+          if (!res.ok) {
+            lastError = await readError(res);
+            // 仅当错误与尺寸相关时尝试下一个竖版尺寸
+            if (res.status === 400 && /size/i.test(lastError)) continue;
+            return err(`图像服务返回错误（${res.status}）：${lastError}`, res.status >= 500 ? 502 : res.status);
+          }
+          const j = await res.json().catch(() => null);
+          const item = j?.data?.[0];
+          let image: string | null = null;
+          if (item?.b64_json) image = `data:image/png;base64,${item.b64_json}`;
+          else if (item?.url) {
+            // 服务端代取图片，避免浏览器跨域导致无法导出 PNG
+            const r = await fetch(item.url);
+            if (!r.ok) return err("图像服务返回了图片地址，但下载失败", 502);
+            const buf = new Uint8Array(await r.arrayBuffer());
+            let s = "";
+            for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+            image = `data:${r.headers.get("content-type") || "image/png"};base64,${btoa(s)}`;
+          }
+          if (!image) return err("图像服务未返回图片（缺少 url 或 b64_json）", 502);
+          return Response.json({ image, size, usedReferences: useEdits, prompt });
+        }
+        return err(`服务商不支持任何竖版尺寸：${lastError}`);
+      },
+    },
+  },
+});
