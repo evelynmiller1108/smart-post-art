@@ -37,10 +37,10 @@ describe("生成接口的账号/分类校验", () => {
     expect((await res.json()).error).toBe("分类与账号不匹配");
   });
 
-  it("分类属于该账号时通过校验（AI圈PC探姐 有 AI探厂）", async () => {
+  it("分类属于该账号时通过校验（PC圈AI探姐 有 AI探厂）", async () => {
     const res = await handler({
       request: post({
-        account: "AI圈PC探姐",
+        account: "PC圈AI探姐",
         category: "AI探厂",
         title: "实探智能工厂",
         keywords: "机器人，产线",
@@ -55,7 +55,7 @@ describe("生成接口的账号/分类校验", () => {
 
   it("缺少关键词时拒绝", async () => {
     const res = await handler({
-      request: post({ account: "AI圈PC探姐", category: "AI探展", title: "实探大会", keywords: "", style: "auto" }),
+      request: post({ account: "PC圈AI探姐", category: "AI探展", title: "实探大会", keywords: "", style: "auto" }),
     });
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("请填写关键词");
