@@ -4,7 +4,7 @@ import type { BrandProfile, BrandPublic } from "./types";
 /** 可下发到浏览器：只有账号名与栏目 */
 export const pcTanjiePublic: BrandPublic = {
   id: "pc-tanjie",
-  name: "AI圈PC探姐",
+  name: "PC圈AI探姐",
   categories: ["AI探展", "AI资讯", "AI产品", "AI工具", "AI探店", "AI探厂"],
 };
 
