@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FlowchartRouteImport } from './routes/flowchart'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlowchartRoute = FlowchartRouteImport.update({
+  id: '/flowchart',
+  path: '/flowchart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiConfigRoute = ApiConfigRouteImport.update({
@@ -31,30 +37,34 @@ const ApiGenerateRoute = ApiGenerateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/config' | '/api/generate'
+  fullPaths: '/' | '/flowchart' | '/api/config' | '/api/generate'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/config' | '/api/generate'
-  id: '__root__' | '/' | '/api/config' | '/api/generate'
+  to: '/' | '/flowchart' | '/api/config' | '/api/generate'
+  id: '__root__' | '/' | '/flowchart' | '/api/config' | '/api/generate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FlowchartRoute: typeof FlowchartRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flowchart': {
+      id: '/flowchart'
+      path: '/flowchart'
+      fullPath: '/flowchart'
+      preLoaderRoute: typeof FlowchartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/config': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FlowchartRoute: FlowchartRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
 }

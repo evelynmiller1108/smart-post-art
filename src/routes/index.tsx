@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { PUBLIC_BRANDS, getPublicBrand, categoryAfterAccountChange } from "@/lib/brands/public";
 import { parseKeywords, type StylePref } from "@/lib/keywords";
 import { composeCover } from "@/lib/compose-cover";
+import { ModuleNav } from "@/components/module-nav";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -160,7 +161,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-dots-soft">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-6 py-3.5">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
           <div className="flex items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-[14px] bg-brand-gradient font-display text-lg font-black text-primary-foreground shadow-glow">封</div>
             <div>
@@ -168,6 +169,7 @@ function Index() {
               <p className="text-xs text-muted-foreground">按账号规范生成 3:4 竖版封面</p>
             </div>
           </div>
+          <ModuleNav active="cover" />
           {config && (
             <span
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${

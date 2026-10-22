@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@xyflow/react/dist/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -80,3 +81,49 @@
   background-image: radial-gradient(oklch(0.53 0.24 265 / 0.1) 1.2px, transparent 1.2px);
   background-size: 26px 26px;
 }
+
+/* Flowchart-only tokens do not alter the cover generator theme. */
+.flow-page { --radius: 0.5rem; }
+.flow-page h1, .flow-page h2 { letter-spacing: 0; }
+.flow-theme-business {
+  --flow-bg: #ffffff; --flow-fill: #f5f9ff; --flow-text: #23334d;
+  --flow-stroke: #2865dc; --flow-terminal: #2865dc; --flow-terminal-text: #ffffff;
+  --flow-decision: #edf3ff; --flow-edge: #7189af; --flow-grid: #e8edf5;
+}
+.flow-theme-tech {
+  --flow-bg: #101c31; --flow-fill: #1c304b; --flow-text: #e5f2ff;
+  --flow-stroke: #59bfff; --flow-terminal: #256ca5; --flow-terminal-text: #ffffff;
+  --flow-decision: #243e5e; --flow-edge: #78a6d0; --flow-grid: #253851;
+}
+.flow-theme-mono {
+  --flow-bg: #ffffff; --flow-fill: #ffffff; --flow-text: #252525;
+  --flow-stroke: #353535; --flow-terminal: #353535; --flow-terminal-text: #ffffff;
+  --flow-decision: #f0f0f0; --flow-edge: #6b6b6b; --flow-grid: #eeeeee;
+}
+.flow-theme-fresh {
+  --flow-bg: #f7fcfa; --flow-fill: #ffffff; --flow-text: #24463e;
+  --flow-stroke: #3c9c8d; --flow-terminal: #3c9c8d; --flow-terminal-text: #ffffff;
+  --flow-decision: #fff6dc; --flow-edge: #82a79e; --flow-grid: #e3eeea;
+}
+.flow-canvas { background: var(--flow-bg); color: var(--flow-text); }
+.flow-node { width: 100%; height: 100%; background: var(--flow-fill); border: 2px solid var(--flow-stroke); border-radius: 6px; color: var(--flow-text); display: flex; align-items: center; justify-content: center; }
+.flow-terminal { background: var(--flow-terminal); color: var(--flow-terminal-text); border-radius: 999px; }
+.flow-decision { background: transparent; border: none; border-radius: 0; position: relative; }
+.flow-decision::before { content: ''; position: absolute; inset: 0; background: var(--flow-stroke); clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.flow-decision::after { content: ''; position: absolute; inset: 3px; background: var(--flow-decision); clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.flow-node-label { position: relative; z-index: 1; text-align: center; font-size: 14px; font-weight: 500; line-height: 22px; padding: 12px; }
+.flow-node-label span { display: block; white-space: pre; }
+.flow-selected { outline: 3px solid var(--flow-edge); outline-offset: 5px; }
+.flow-canvas .react-flow__handle { background: var(--flow-stroke); border: 2px solid var(--flow-bg); width: 10px; height: 10px; z-index: 3; }
+.flow-edge-label { position: absolute; pointer-events: none; background: var(--flow-bg); color: var(--flow-text); font-size: 13px; padding: 2px 5px; }
+.flow-tools { background: var(--flow-bg); color: var(--flow-text); border-color: var(--flow-grid); }
+.flow-empty-icon { background: var(--flow-fill); color: var(--flow-stroke); border: 1px solid var(--flow-grid); }
+.flow-fullscreen { height: 100vh; width: 100vw; }
+.flow-canvas:fullscreen { height: 100vh; width: 100vw; }
+.flow-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--border); }
+.flow-swatch-business { background: #2865dc; }
+.flow-swatch-tech { background: #101c31; }
+.flow-swatch-mono { background: #353535; }
+.flow-swatch-fresh { background: #3c9c8d; }
+@media (max-width: 1023px) { .flow-canvas { height: 560px; } }
+@media (prefers-reduced-motion: reduce) { .flow-page * { scroll-behavior: auto; transition-duration: 0s; animation-duration: 0s; } }
