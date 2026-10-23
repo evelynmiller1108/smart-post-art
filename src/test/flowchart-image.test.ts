@@ -21,7 +21,9 @@ describe('GPT直出流程图接口', () => {
     mockFetch.mockResolvedValue(Response.json({ data: [{ b64_json: 'aW1hZ2U=' }] }));
     const res = await send(); const body = await res.json();
     expect(body).toEqual({ image: 'data:image/png;base64,aW1hZ2U=', size: '1536x1024' });
-    const [url, options] = mockFetch.mock.calls[0];
+    const call = mockFetch.mock.calls[0];
+    if (!call) throw new Error('未调用图片服务');
+    const [url, options] = call;
     expect(url).toBe('https://example.test/v1/images/generations');
     const request = JSON.parse(options.body);
     expect(request.model).toBe('gpt-image-2.5-flare');
