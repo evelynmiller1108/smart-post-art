@@ -124,7 +124,6 @@ function Editor() {
           <Button variant={mode === 'quick' ? 'default' : 'ghost'} onClick={() => setMode('quick')}><WandSparkles />极速生成</Button>
           <Button variant={mode === 'pro' ? 'default' : 'ghost'} onClick={() => setMode('pro')}><Pencil />专业编辑</Button>
         </div>
-      </div>
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]">
         <aside className="min-w-0 space-y-6 border-t border-border pt-5">
           {mode === 'quick' ? <>
