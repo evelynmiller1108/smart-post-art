@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as FlowchartRouteImport } from './routes/flowchart'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
+import { Route as ApiPublicFlowchartImageRouteImport } from './routes/api/public/flowchart-image'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ApiGenerateRoute = ApiGenerateRouteImport.update({
   path: '/api/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFlowchartImageRoute = ApiPublicFlowchartImageRouteImport.update({
+  id: '/api/public/flowchart-image',
+  path: '/api/public/flowchart-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,30 @@ export interface FileRoutesById {
   '/flowchart': typeof FlowchartRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/flowchart' | '/api/config' | '/api/generate'
+  fullPaths:
+    | '/'
+    | '/flowchart'
+    | '/api/config'
+    | '/api/generate'
+    | '/api/public/flowchart-image'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/flowchart' | '/api/config' | '/api/generate'
-  id: '__root__' | '/' | '/flowchart' | '/api/config' | '/api/generate'
+  to:
+    | '/'
+    | '/flowchart'
+    | '/api/config'
+    | '/api/generate'
+    | '/api/public/flowchart-image'
+  id:
+    | '__root__'
+    | '/'
+    | '/flowchart'
+    | '/api/config'
+    | '/api/generate'
+    | '/api/public/flowchart-image'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +92,7 @@ export interface RootRouteChildren {
   FlowchartRoute: typeof FlowchartRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
+  ApiPublicFlowchartImageRoute: typeof ApiPublicFlowchartImageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/flowchart-image': {
+      id: '/api/public/flowchart-image'
+      path: '/api/public/flowchart-image'
+      fullPath: '/api/public/flowchart-image'
+      preLoaderRoute: typeof ApiPublicFlowchartImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   FlowchartRoute: FlowchartRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
+  ApiPublicFlowchartImageRoute: ApiPublicFlowchartImageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
