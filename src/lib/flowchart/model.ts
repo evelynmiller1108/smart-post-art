@@ -4,7 +4,7 @@ import type { Edge, Node } from '@xyflow/react';
 export type NodeKind = 'start' | 'process' | 'decision' | 'end';
 export type FlowNode = Node<{ label: string; kind: NodeKind }, 'flow'>;
 export type Direction = 'TB' | 'LR' | 'auto';
-export type FlowStyle = 'business' | 'tech' | 'mono' | 'fresh';
+export type FlowStyle = 'business' | 'tech' | 'mono' | 'fresh' | 'techinfo';
 export type Graph = { nodes: FlowNode[]; edges: Edge[] };
 export const STYLE_OPTIONS: { id: FlowStyle; name: string }[] = [
   { id: 'business', name: '高颜值信息图' }, { id: 'mono', name: '商务流程信息图' },

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const inputSchema = z.object({
   text: z.string().trim().min(1, '请先填写流程内容。').max(12000, '流程内容过长，请控制在 12,000 字以内。'),
-  style: z.enum(['business', 'mono', 'tech', 'fresh']),
+  style: z.enum(['business', 'mono', 'tech', 'fresh', 'techinfo']),
   direction: z.enum(['LR', 'TB', 'auto']),
 });
 const reply = (error: string, status: number) => Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
