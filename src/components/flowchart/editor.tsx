@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ModuleNav } from '@/components/module-nav';
 import { EXAMPLES, STYLE_OPTIONS, parseFlowText, layoutGraph, deleteSelection, nodeSize, wrapLabel, edgeGeometry, type FlowNode, type Graph, type Direction, type FlowStyle, type NodeKind } from '@/lib/flowchart/model';
 import { createFlowSvg, readPalette, preparePng, deliverFile } from '@/lib/flowchart/export';
+import { ImageFlowGenerator } from './image-generator';
 
 function FlowNodeView({ data, selected }: NodeProps<FlowNode>) {
   const terminal = data.kind === 'start' || data.kind === 'end';
@@ -28,6 +29,7 @@ const field = 'w-full rounded-md border border-input bg-card px-3 py-2.5 text-sm
 
 export default function FlowchartEditor() { return <ReactFlowProvider><Editor /></ReactFlowProvider>; }
 function Editor() {
+  const [engine, setEngine] = useState<'image' | 'structured'>('image');
   const [input, setInput] = useState(EXAMPLES[0]?.text ?? '');
   const [graph, setGraph] = useState<Graph>({ nodes: [], edges: [] });
   const [mode, setMode] = useState<'quick' | 'pro'>('quick');
@@ -111,11 +113,17 @@ function Editor() {
     <main className="mx-auto max-w-[1560px] px-5 py-7 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary"><Workflow size={14} /><span>流程设计</span><span className="text-muted-foreground">/</span><span>标准流程图</span></div><h1 className="text-3xl font-black">AI 智能流程图</h1></div>
-        <div className="flex gap-1 rounded-md border border-border bg-muted/50 p-1" aria-label="编辑模式">
+        <div className="flex flex-wrap gap-1 rounded-md border border-border bg-muted/50 p-1" aria-label="流程图模式">
+          <Button variant={engine === 'image' ? 'default' : 'ghost'} aria-pressed={engine === 'image'} onClick={() => setEngine('image')}><WandSparkles />GPT直出流程图</Button>
+          <Button variant={engine === 'structured' ? 'default' : 'ghost'} aria-pressed={engine === 'structured'} onClick={() => { setEngine('structured'); setTimeout(fit, 120); }}><Workflow />结构化流程图</Button>
+        </div>
+      </div>
+      <div hidden={engine !== 'image'}><ImageFlowGenerator /></div>
+      <div hidden={engine !== 'structured'}>
+        <div className="mb-5 flex justify-end gap-1" aria-label="编辑模式">
           <Button variant={mode === 'quick' ? 'default' : 'ghost'} onClick={() => setMode('quick')}><WandSparkles />极速生成</Button>
           <Button variant={mode === 'pro' ? 'default' : 'ghost'} onClick={() => setMode('pro')}><Pencil />专业编辑</Button>
         </div>
-      </div>
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]">
         <aside className="min-w-0 space-y-6 border-t border-border pt-5">
           {mode === 'quick' ? <>
@@ -171,6 +179,7 @@ function Editor() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground"><span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" />{status}</span><span>{mode === 'pro' ? '专业编辑' : '极速生成'} · {STYLE_OPTIONS.find(o => o.id === style)?.name}</span></div>
         </section>
+      </div>
       </div>
     </main>
     {confirmGenerate && <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 p-5"><div role="dialog" aria-modal="true" aria-labelledby="regenerate-title" className="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-card"><div className="flex items-center justify-between"><h2 id="regenerate-title" className="text-lg font-bold">重新生成流程图？</h2><Button size="icon" variant="ghost" aria-label="关闭" onClick={() => setConfirmGenerate(false)}><X /></Button></div><p className="my-5 text-sm leading-6 text-muted-foreground">重新生成将替换当前节点、连线和编辑成果；切换模式不会替换它们。</p><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirmGenerate(false)}>保留当前图</Button><Button onClick={generate}><RotateCcw />替换并生成</Button></div></div></div>}
