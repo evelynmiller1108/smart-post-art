@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, ImageIcon, LoaderCircle, RotateCcw, WandSparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { STYLE_OPTIONS, type Direction, type FlowStyle } from '@/lib/flowchart/model';
+import { IMAGE_STYLE_OPTIONS as STYLE_OPTIONS, type Direction, type FlowStyle } from '@/lib/flowchart/model';
 import { prepareJpg } from '@/lib/flowchart/jpg';
 import { deliverFile } from '@/lib/flowchart/export';
 
