@@ -122,8 +122,10 @@
 .flow-canvas:fullscreen { height: 100vh; width: 100vw; }
 .flow-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--border); }
 .flow-swatch-business { background: #2865dc; }
+.flow-image-swatch-business { background: linear-gradient(135deg, #8fb4e8, #f2b48a, #9fd8bf); }
 .flow-swatch-tech { background: #101c31; }
 .flow-swatch-mono { background: #353535; }
 .flow-swatch-fresh { background: #3c9c8d; }
 @media (max-width: 1023px) { .flow-canvas { height: 560px; } }
 @media (prefers-reduced-motion: reduce) { .flow-page * { scroll-behavior: auto; transition-duration: 0s; animation-duration: 0s; } }
+.flow-swatch-techinfo { background: linear-gradient(135deg, #0f1f3d, #3fc6e8); }

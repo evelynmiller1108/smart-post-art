@@ -7,12 +7,14 @@ export type Direction = 'TB' | 'LR' | 'auto';
 export type FlowStyle = 'business' | 'tech' | 'mono' | 'fresh' | 'techinfo';
 export type Graph = { nodes: FlowNode[]; edges: Edge[] };
 export const STYLE_OPTIONS: { id: FlowStyle; name: string }[] = [
+  { id: 'business', name: '商务蓝白' }, { id: 'tech', name: '科技深蓝' },
+  { id: 'mono', name: '极简黑白' }, { id: 'fresh', name: '清新浅色' },
+];
+// GPT 直出模式的信息图风格；结构化模式沿用上方四种。
+export const IMAGE_STYLE_OPTIONS: { id: FlowStyle; name: string }[] = [
   { id: 'business', name: '高颜值信息图' }, { id: 'mono', name: '商务流程信息图' },
   { id: 'tech', name: '教育培训信息图' }, { id: 'fresh', name: '清新卡片风' },
-];
-// 仅 GPT 直出模式使用的第五种风格名称；结构化模式沿用上方四种。
-export const IMAGE_STYLE_OPTIONS: { id: FlowStyle | 'techinfo'; name: string }[] = [
-  ...STYLE_OPTIONS.slice(0, 1), { id: 'techinfo', name: '科技信息图' }, ...STYLE_OPTIONS.slice(1),
+  { id: 'techinfo', name: '科技信息图' },
 ];
 export const EXAMPLES = [
   { name: '订单审批', text: '开始 → 收到订单\n如果 库存充足\n是：审核订单 → 安排发货\n否则：通知补货 → 等待到货\n确认收货 → 结束' },
