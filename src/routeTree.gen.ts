@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BackgroundRouteImport } from './routes/background'
 import { Route as FlowchartRouteImport } from './routes/flowchart'
+import { Route as ApiBackgroundRouteImport } from './routes/api/background'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
 import { Route as ApiPublicFlowchartImageRouteImport } from './routes/api/public/flowchart-image'
@@ -20,9 +22,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BackgroundRoute = BackgroundRouteImport.update({
+  id: '/background',
+  path: '/background',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FlowchartRoute = FlowchartRouteImport.update({
   id: '/flowchart',
   path: '/flowchart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBackgroundRoute = ApiBackgroundRouteImport.update({
+  id: '/api/background',
+  path: '/api/background',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiConfigRoute = ApiConfigRouteImport.update({
@@ -43,14 +55,18 @@ const ApiPublicFlowchartImageRoute = ApiPublicFlowchartImageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
@@ -58,7 +74,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
@@ -67,21 +85,27 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/background'
     | '/flowchart'
+    | '/api/background'
     | '/api/config'
     | '/api/generate'
     | '/api/public/flowchart-image'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/background'
     | '/flowchart'
+    | '/api/background'
     | '/api/config'
     | '/api/generate'
     | '/api/public/flowchart-image'
   id:
     | '__root__'
     | '/'
+    | '/background'
     | '/flowchart'
+    | '/api/background'
     | '/api/config'
     | '/api/generate'
     | '/api/public/flowchart-image'
@@ -89,7 +113,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BackgroundRoute: typeof BackgroundRoute
   FlowchartRoute: typeof FlowchartRoute
+  ApiBackgroundRoute: typeof ApiBackgroundRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
   ApiPublicFlowchartImageRoute: typeof ApiPublicFlowchartImageRoute
@@ -104,11 +130,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/background': {
+      id: '/background'
+      path: '/background'
+      fullPath: '/background'
+      preLoaderRoute: typeof BackgroundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/flowchart': {
       id: '/flowchart'
       path: '/flowchart'
       fullPath: '/flowchart'
       preLoaderRoute: typeof FlowchartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/background': {
+      id: '/api/background'
+      path: '/api/background'
+      fullPath: '/api/background'
+      preLoaderRoute: typeof ApiBackgroundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/config': {
@@ -137,7 +177,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BackgroundRoute: BackgroundRoute,
   FlowchartRoute: FlowchartRoute,
+  ApiBackgroundRoute: ApiBackgroundRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
   ApiPublicFlowchartImageRoute: ApiPublicFlowchartImageRoute,
