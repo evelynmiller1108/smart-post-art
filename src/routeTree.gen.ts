@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BackgroundRouteImport } from './routes/background'
 import { Route as FlowchartRouteImport } from './routes/flowchart'
 import { Route as ApiBackgroundRouteImport } from './routes/api/background'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
@@ -19,6 +20,11 @@ import { Route as ApiPublicFlowchartImageRouteImport } from './routes/api/public
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BackgroundRoute = BackgroundRouteImport.update({
+  id: '/background',
+  path: '/background',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FlowchartRoute = FlowchartRouteImport.update({
@@ -49,6 +55,7 @@ const ApiPublicFlowchartImageRoute = ApiPublicFlowchartImageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/background'
     | '/flowchart'
     | '/api/background'
     | '/api/config'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/background'
     | '/flowchart'
     | '/api/background'
     | '/api/config'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/background'
     | '/flowchart'
     | '/api/background'
     | '/api/config'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BackgroundRoute: typeof BackgroundRoute
   FlowchartRoute: typeof FlowchartRoute
   ApiBackgroundRoute: typeof ApiBackgroundRoute
   ApiConfigRoute: typeof ApiConfigRoute
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/background': {
+      id: '/background'
+      path: '/background'
+      fullPath: '/background'
+      preLoaderRoute: typeof BackgroundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/flowchart': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BackgroundRoute: BackgroundRoute,
   FlowchartRoute: FlowchartRoute,
   ApiBackgroundRoute: ApiBackgroundRoute,
   ApiConfigRoute: ApiConfigRoute,
