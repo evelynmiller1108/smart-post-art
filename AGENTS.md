@@ -16,3 +16,4 @@
 - Flowchart canvas and data-driven SVG/PNG export share geometry, label wrapping, and scoped CSS palette tokens. Why: all nodes and edges export with real vector text and padded bounds regardless of viewport zoom.
 - GPT image flowcharts use a separate public server route with the existing third-party image configuration; prompt helpers are server-only and JPG conversion is browser-side. Why: credentials remain private and native image libraries are unsupported on the hosted runtime.
 - Both flowchart engines stay mounted with independent state, with image generation selected initially. Why: switching engines must not discard structured edits or generated images.
+- Video-channel backgrounds use independent server-only rules and an image-edits endpoint with real multipart references; final sizing and video-overlay previews run in browser canvas. Why: preserve the other modules and never misrepresent reference usage or generate a second simulation image.
