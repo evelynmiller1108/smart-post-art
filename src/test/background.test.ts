@@ -79,7 +79,13 @@ describe("视频号背景图", () => {
     const files = form.getAll("image[]") as File[];
     expect(files.map((f) => f.name)).toEqual([...kvs.map((f) => f.name), "logo.png", "asset.png"]);
     for (const file of files.slice(0, count)) {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const data = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error("读取失败"));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
+      const bytes = new Uint8Array(data);
       expect(Array.from(bytes)).toEqual(Array.from(atob(png), (c) => c.charCodeAt(0)));
     }
   });
@@ -126,7 +132,7 @@ describe("视频号背景图", () => {
     expect(() => validateTotalBytes(20 * 1024 * 1024 + 1)).toThrow();
   });
   it("后端拒绝合计超过20MB的真实图片字节", async () => {
-    const bytes = new Uint8Array(7 * 1024 * 1024);
+    const bytes = new Uint8Array(Math.ceil(20 * 1024 * 1024 / 3) + 1);
     bytes.set(Uint8Array.from(atob(png), (c) => c.charCodeAt(0)));
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

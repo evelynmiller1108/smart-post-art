@@ -3,13 +3,6 @@ import { BG_TYPES, clampVideo, type BgType } from "@/lib/background/layout";
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, validateCount, validateImage, validateTotalBytes } from "@/lib/background/uploads";
 
-type Img = { dataUrl: string; name?: string };
-interface Body {
-  type?: string; name?: string; slogan?: string; date?: string; place?: string; extra?: string;
-  video?: { x?: number; y?: number; w?: number; h?: number };
-  kv?: Img; kvs?: Img[]; logos?: Img[]; assets?: Img[];
-}
-
 const imgSchema = z.object({ dataUrl: z.string().max(Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 64, "单张图片不得超过8MB"), name: z.string().max(255).optional() });
 const bodySchema = z.object({
   type: z.string().max(40).optional(), name: z.string().max(40).optional(), slogan: z.string().max(40).optional(),
@@ -66,7 +59,7 @@ export const Route = createFileRoute("/api/background")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let b: Body;
+        let b: z.infer<typeof bodySchema>;
         try {
           const parsed = bodySchema.safeParse(await readBoundedJson(request));
           if (!parsed.success) return reply(`请求字段无效：${parsed.error.issues[0]?.message || "请检查图片和表单"}`);
@@ -95,7 +88,7 @@ export const Route = createFileRoute("/api/background")({
         const { buildBackgroundPrompt } = await import("@/lib/background/skill.server");
         const prompt = buildBackgroundPrompt({
           type, name: short(b.name, 40), slogan: short(b.slogan, 40), date: short(b.date, 30), place: short(b.place, 40),
-          extra: short(b.extra, 400), video: clampVideo(b.video ?? {}),
+          extra: short(b.extra, 400), video: clampVideo({ x: b.video?.x ?? 0, y: b.video?.y ?? 704, w: b.video?.w ?? 1080, h: b.video?.h ?? 608 }),
           refs: { kv: kvs.length, logo: logos.length, asset: assets.length },
         });
 
