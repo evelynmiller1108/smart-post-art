@@ -2,11 +2,13 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { Route } from "@/routes/api/background";
 import { DEFAULT_VIDEO, clampVideo, fitRect } from "@/lib/background/layout";
 import { buildBackgroundPrompt } from "@/lib/background/skill.server";
+import { MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, validateImage, validateTotalBytes } from "@/lib/background/uploads";
 
 type Handler = (o: { request: Request }) => Promise<Response>;
 const handler = (Route.options as unknown as { server: { handlers: { POST: Handler } } }).server.handlers.POST;
 const post = (b: unknown) => handler({ request: new Request("http://x/api/background", { method: "POST", body: JSON.stringify(b) }) });
-const kv = { dataUrl: "data:image/png;base64,iVBORw0KGgo=", name: "kv.png" };
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jF1sAAAAASUVORK5CYII=";
+const kv = { dataUrl: `data:image/png;base64,${png}`, name: "kv.png" };
 const env = { ...process.env };
 afterEach(() => { process.env = { ...env }; vi.unstubAllGlobals(); });
 
@@ -48,7 +50,7 @@ describe("视频号背景图", () => {
     const body = fetchMock.mock.calls[0]?.[1]?.body as FormData;
     const images = body.getAll("image[]") as File[];
     expect(images.map((image) => image.name)).toEqual(["kv.png", "logo.png", "asset.png"]);
-    expect(images.every((image) => image.size === 8 && image.type === "image/png")).toBe(true);
+    expect(images.every((image) => image.size === atob(png).length && image.type === "image/png")).toBe(true);
     expect(await res.json()).toEqual({ image: "data:image/png;base64,aW1hZ2U=", size: "1024x1792" });
   });
   it("不支持编辑接口时明确报错且不改用文生图", async () => {
@@ -64,5 +66,85 @@ describe("视频号背景图", () => {
   it("未填写日期地点时提示词禁止生成文字", () => {
     const p = buildBackgroundPrompt({ type: "其他", video: DEFAULT_VIDEO, refs: { kv: 1, logo: 0, asset: 0 } });
     expect(p).toContain("不要生成任何标题、口号、日期或地点文字");
+  });
+  it.each([1, 5])("%i张KV全部按顺序发送真实图片文件", async (count) => {
+    process.env["IMAGE_API_KEY"] = "test-key";
+    process.env["IMAGE_API_SUPPORTS_EDITS"] = "true";
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: [{ b64_json: "aW1hZ2U=" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const kvs = Array.from({ length: count }, (_, i) => ({ ...kv, name: `kv-${i + 1}.png` }));
+    const res = await post({ kvs, logos: [{ ...kv, name: "logo.png" }], assets: [{ ...kv, name: "asset.png" }] });
+    expect(res.status).toBe(200);
+    const form = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+    const files = form.getAll("image[]") as File[];
+    expect(files.map((f) => f.name)).toEqual([...kvs.map((f) => f.name), "logo.png", "asset.png"]);
+    for (const file of files.slice(0, count)) {
+      const data = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => reader.result instanceof ArrayBuffer ? resolve(reader.result) : reject(new Error("读取失败"));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
+      const bytes = new Uint8Array(data);
+      expect(Array.from(bytes)).toEqual(Array.from(atob(png), (c) => c.charCodeAt(0)));
+    }
+  });
+  it("6张KV拒绝且不调用模型", async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    const res = await post({ kvs: Array(6).fill(kv) });
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("空KV数组不回退到旧kv", async () => {
+    expect((await post({ kvs: [], kv })).status).toBe(400);
+  });
+  it.each(["logos", "assets"])("%s保留4张上限", async (key) => {
+    process.env["IMAGE_API_KEY"] = "test-key";
+    process.env["IMAGE_API_SUPPORTS_EDITS"] = "true";
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: [{ b64_json: "aW1hZ2U=" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await post({ kvs: [kv], [key]: Array(4).fill(kv) })).status).toBe(200);
+    fetchMock.mockClear();
+    expect((await post({ kvs: [kv], [key]: Array(5).fill(kv) })).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("无效图片和伪造格式拒绝", async () => {
+    expect((await post({ kvs: [{ dataUrl: "data:image/png;base64,YmFk" }] })).status).toBe(400);
+    expect((await post({ kvs: [{ dataUrl: `data:image/webp;base64,${png}` }] })).status).toBe(400);
+    expect((await post({ kvs: "invalid" })).status).toBe(400);
+    expect((await post(null)).status).toBe(400);
+  });
+  it("单图8MB上限及8192边长和3200万像素限制", () => {
+    expect(() => validateImage(new Uint8Array(MAX_IMAGE_BYTES + 1), "image/png")).toThrow();
+    const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    view.setUint32(16, 8192); view.setUint32(20, 1);
+    expect(validateImage(bytes, "image/png").width).toBe(8192);
+    view.setUint32(16, 8193);
+    expect(() => validateImage(bytes, "image/png")).toThrow();
+    view.setUint32(16, 8000); view.setUint32(20, 4000);
+    expect(validateImage(bytes, "image/png").height).toBe(4000);
+    view.setUint32(20, 4001);
+    expect(() => validateImage(bytes, "image/png")).toThrow();
+  });
+  it("总图片字节上限为20MB", () => {
+    expect(() => validateTotalBytes(20 * 1024 * 1024)).not.toThrow();
+    expect(() => validateTotalBytes(20 * 1024 * 1024 + 1)).toThrow();
+  });
+  it("后端拒绝合计超过20MB的真实图片字节", async () => {
+    const bytes = new Uint8Array(Math.ceil(20 * 1024 * 1024 / 3) + 1);
+    bytes.set(Uint8Array.from(atob(png), (c) => c.charCodeAt(0)));
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const big = { dataUrl: `data:image/png;base64,${btoa(bin)}` };
+    const res = await post({ kvs: [big, big, big] });
+    expect(res.status).toBe(400);
+  });
+  it("总请求超过28MB返回413，包括未声明长度的流", async () => {
+    const headerRes = await handler({ request: new Request("http://x/api/background", { method: "POST", headers: { "content-length": String(MAX_REQUEST_BYTES + 1) }, body: "{}" }) });
+    expect(headerRes.status).toBe(413);
+    const stream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(MAX_REQUEST_BYTES)); c.enqueue(new Uint8Array(1)); c.close(); } });
+    const res = await handler({ request: new Request("http://x/api/background", { method: "POST", body: stream, duplex: "half" } as RequestInit) });
+    expect(res.status).toBe(413);
   });
 });
