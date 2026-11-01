@@ -1,0 +1,71 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import { accountOptions, deleteAccount, deleteCategory, emptySettings, parseSettings, saveAccount, saveCategory } from "@/lib/custom-accounts";
+import { buildPrompt } from "@/lib/prompt-builder";
+import { Route } from "@/routes/api/generate";
+
+const acc = { id: "custom-a1", name: "我的号", styleDescription: "绿色清新" };
+
+describe("自定义账号与分类", () => {
+  it("新增账号后两个内置账号仍在", () => {
+    const names = accountOptions(saveAccount(emptySettings(), acc)).map(a => a.name);
+    expect(names).toEqual(["PC圈AI探姐", "AI前沿实验室", "我的号"]);
+  });
+  it("空名称、重名、与内置同名均被拒绝", () => {
+    const s = saveAccount(emptySettings(), acc);
+    expect(() => saveAccount(s, { ...acc, id: "custom-b", name: "  " })).toThrow("名称不能为空");
+    expect(() => saveAccount(s, { ...acc, id: "custom-b" })).toThrow("账号名称已存在");
+    expect(() => saveAccount(s, { ...acc, id: "custom-b", name: "AI前沿实验室" })).toThrow("不能与内置账号同名");
+  });
+  it("内置账号与内置分类不可删除", () => {
+    expect(() => deleteAccount(emptySettings(), "pc-tanjie")).toThrow();
+    const pcId = accountOptions(emptySettings())[0]!.id;
+    expect(() => deleteCategory(emptySettings(), pcId, "AI探展")).toThrow("内置分类不可删除");
+  });
+  it("分类按账号隔离", () => {
+    const pcId = accountOptions(emptySettings())[0]!.id;
+    let s = saveAccount(emptySettings(), acc);
+    s = saveCategory(s, pcId, "AI访谈");
+    s = saveCategory(s, acc.id, "日常");
+    const o = accountOptions(s);
+    expect(o[0]!.categories).toContain("AI访谈");
+    expect(o[1]!.categories).toEqual(["AI资讯", "AI产品", "AI工具"]);
+    expect(o[2]!.categories).toEqual(["日常"]);
+    expect(() => saveCategory(s, pcId, "AI探展")).toThrow("该账号下已有同名分类");
+    expect(accountOptions(deleteAccount(s, acc.id)).length).toBe(2);
+  });
+  it("刷新读取：损坏数据不白屏，超过100条不截断", () => {
+    expect(parseSettings("{坏数据")).toEqual(emptySettings());
+    const accounts = Array.from({ length: 120 }, (_, i) => ({ id: `custom-${i}`, name: `号${i}`, styleDescription: "" }));
+    expect(parseSettings(JSON.stringify({ accounts, categories: {} })).accounts.length).toBe(120);
+  });
+  it("自定义账号提示词使用通用规则而非专属Skill", () => {
+    const p = buildPrompt({ account: "我的号", category: "日常", title: "标题", keywords: "a,b", style: "auto", customAccount: { styleDescription: "绿色清新" } });
+    expect(p).toContain("未接入专属Skill");
+    expect(p).toContain("绿色清新");
+    const pc = buildPrompt({ account: "PC圈AI探姐", category: "AI探展", title: "标题", keywords: "a", style: "auto" });
+    expect(p).not.toContain(pc.split("\n").find(l => l.startsWith("视觉规范"))!);
+  });
+});
+
+describe("生成接口兼容自定义账号", () => {
+  type Handler = (o: { request: Request }) => Promise<Response>;
+  let handler: Handler;
+  const post = (body: unknown) => handler({ request: new Request("http://x/api/generate", { method: "POST", body: JSON.stringify(body) }) });
+  beforeAll(() => {
+    process.env["IMAGE_API_KEY"] = "k"; process.env["IMAGE_API_BASE_URL"] = "http://127.0.0.1:9/v1";
+    handler = (Route.options as { server: { handlers: { POST: Handler } } }).server.handlers.POST;
+  });
+  const base = { title: "t", keywords: "a", style: "auto" };
+  it("未知账号无自定义标记仍拒绝", async () => {
+    expect((await post({ ...base, account: "我的号", category: "日常" })).status).toBe(400);
+  });
+  it("自定义账号通过校验进入生成调用", async () => {
+    expect((await post({ ...base, account: "我的号", category: "日常", customAccount: { styleDescription: "" } })).status).toBe(502);
+  });
+  it("自定义账号冒用内置名称被拒", async () => {
+    expect((await post({ ...base, account: "PC圈AI探姐", category: "AI探展", customAccount: {} })).status).toBe(400);
+  });
+  it("内置账号的用户新增分类可生成", async () => {
+    expect((await post({ ...base, account: "AI前沿实验室", category: "AI访谈", customCategory: true })).status).toBe(502);
+  });
+});
