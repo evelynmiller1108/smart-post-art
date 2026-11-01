@@ -1,62 +1,72 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, X, Check } from 'lucide-react';
+import { Pencil, Trash2, X, Check, Lock } from 'lucide-react';
 import { Button } from './ui/button';
 import { accountOptions, saveAccount, deleteAccount, saveCategory, deleteCategory, type AccountSettings } from '@/lib/custom-accounts';
 
 const field = 'w-full rounded-lg border border-input bg-card px-3 py-2 text-sm';
-export function AccountManager({ settings, account, category, onChange, onSelect }: {
-  settings: AccountSettings; account: string; category: string;
-  onChange: (s: AccountSettings) => void; onSelect: (a: string, c: string) => void;
+export type ManagerMode = { kind: 'account' | 'category'; edit?: string } | null;
+
+/** 新增/编辑表单（账号或分类） */
+export function AccountForm({ mode, settings, account, onChange, onSelect, onClose }: {
+  mode: NonNullable<ManagerMode>; settings: AccountSettings; account: string;
+  onChange: (s: AccountSettings) => void; onSelect: (a: string, c: string) => void; onClose: () => void;
 }) {
   const selected = accountOptions(settings).find(a => a.name === account);
-  const custom = settings.accounts.find(a => a.name === account);
-  const [mode, setMode] = useState<'account' | 'category' | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [logo, setLogo] = useState('');
+  const editAcc = mode.kind === 'account' && mode.edit ? settings.accounts.find(a => a.name === mode.edit) : undefined;
+  const [name, setName] = useState(mode.edit ?? '');
+  const [description, setDescription] = useState(editAcc?.styleDescription ?? '');
   const [error, setError] = useState('');
-  function open(kind: 'account' | 'category', edit = false) {
-    setMode(kind); setEditing(edit); setError('');
-    setName(edit ? kind === 'account' ? account : category : '');
-    setDescription(edit ? custom?.styleDescription ?? '' : ''); setLogo(edit ? custom?.logo ?? '' : '');
-  }
   function submit() {
     try {
-      if (mode === 'account') {
-        const a = { id: editing && custom ? custom.id : `custom-${crypto.randomUUID()}`, name, styleDescription: description, ...(logo ? { logo } : {}) };
-        const next = saveAccount(settings, a); onChange(next); onSelect(name.trim(), editing ? category : '');
-      } else if (selected) {
-        onChange(saveCategory(settings, selected.id, name, editing ? category : undefined)); onSelect(account, name.trim());
+      if (mode.kind === 'account') {
+        const id = editAcc?.id ?? `custom-${crypto.randomUUID()}`;
+        onChange(saveAccount(settings, { id, name, styleDescription: description }));
+        onSelect(name.trim(), '');
+      } else {
+        if (!selected) throw new Error('请先选择账号');
+        onChange(saveCategory(settings, selected.id, name, mode.edit)); onSelect(account, name.trim());
       }
-      setMode(null);
+      onClose();
     } catch (e) { setError((e as Error).message); }
   }
-  async function upload(file?: File) {
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) { setError('Logo仅支持PNG/JPEG/WebP，最多1MB'); return; }
-    const reader = new FileReader(); reader.onload = () => { setLogo(String(reader.result)); setError(''); }; reader.onerror = () => setError('Logo读取失败'); reader.readAsDataURL(file);
-  }
-  const userCategory = Boolean(selected && settings.categories[selected.id]?.includes(category));
-  return <div className="mt-3 space-y-3">
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" variant="outline" disabled={mode !== null} onClick={() => open('account')}><Plus />新增账号</Button>
-      {custom && <><Button type="button" size="sm" variant="ghost" onClick={() => open('account', true)}><Pencil />编辑账号</Button><Button type="button" size="sm" variant="ghost" onClick={() => { if (window.confirm(`删除自定义账号「${account}」及其栏目？`)) { onChange(deleteAccount(settings, custom.id)); onSelect('', ''); } }}><Trash2 />删除账号</Button></>}
-      <Button type="button" size="sm" variant="outline" disabled={!selected || mode !== null} onClick={() => open('category')}><Plus />新增栏目</Button>
-      {userCategory && selected && <><Button type="button" size="sm" variant="ghost" onClick={() => open('category', true)}><Pencil />修改栏目</Button><Button type="button" size="sm" variant="ghost" onClick={() => { if (window.confirm(`删除用户新增栏目「${category}」？`)) { onChange(deleteCategory(settings, selected.id, category)); onSelect(account, ''); } }}><Trash2 />删除栏目</Button></>}
-    </div>
-    <p className="text-xs text-muted-foreground">自定义账号、栏目和风格仅保存在当前浏览器。系统账号与预置栏目不可删除。</p>
-    {custom && <p className="text-xs text-muted-foreground">此账号使用通用封面规范与自定义风格，未接入独立Skill。{custom.logo && '已保存账号Logo。'}</p>}
-    {mode && <div className="space-y-3 border-t border-border pt-4">
-      <div className="flex items-center justify-between"><h4 className="text-sm font-bold">{editing ? '修改' : '新增'}自定义{mode === 'account' ? '账号' : '栏目'}</h4><Button size="icon" variant="ghost" aria-label="关闭账号设置" onClick={() => setMode(null)}><X /></Button></div>
-      <label className="block text-sm">{mode === 'account' ? '账号名称' : '栏目名称'}<input aria-label={mode === 'account' ? '自定义账号名称' : '自定义栏目名称'} className={`${field} mt-1`} maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
-      {mode === 'account' && <>
-        <label className="block text-sm">账号风格说明（可选）<textarea aria-label="账号风格说明" className={`${field} mt-1 min-h-20`} maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} placeholder="例如：清爽绿色、粗黑标题、真实摄影人物" /></label>
-        <label className="block text-sm">账号Logo（可选，最多1MB）<input aria-label="自定义账号Logo" type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
-        {logo && <div className="flex items-center gap-2"><img src={logo} alt="自定义账号Logo" className="size-14 object-contain" /><Button size="sm" variant="ghost" onClick={() => setLogo('')}><Trash2 />移除Logo</Button></div>}
-      </>}
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      <Button type="button" size="sm" onClick={submit}><Check />保存{mode === 'account' ? '账号' : '栏目'}</Button>
-    </div>}
+  const label = mode.kind === 'account' ? '账号' : '分类';
+  return <div className="mt-3 space-y-3 rounded-xl border border-primary/25 bg-accent/40 p-4">
+    <div className="flex items-center justify-between"><h4 className="text-sm font-bold">{mode.edit ? '修改' : '新增'}{label}{mode.kind === 'category' && selected ? `（${selected.name}）` : ''}</h4><Button size="icon" variant="ghost" aria-label="关闭" onClick={onClose}><X /></Button></div>
+    <label className="block text-sm">{label}名称<input aria-label={`${label}名称`} className={`${field} mt-1`} maxLength={40} value={name} onChange={e => { setName(e.target.value); setError(''); }} onKeyDown={e => { if (e.key === 'Enter') submit(); }} autoFocus /></label>
+    {mode.kind === 'account' && <label className="block text-sm">账号风格说明（可选）<textarea aria-label="账号风格说明" className={`${field} mt-1 min-h-20`} maxLength={1000} value={description} onChange={e => setDescription(e.target.value)} placeholder="例如：清爽绿色、粗黑标题、真实摄影人物" /></label>}
+    {mode.kind === 'account' && <p className="text-xs text-muted-foreground">自定义账号使用通用封面风格规则，不套用内置账号的专属Skill。</p>}
+    {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    <Button type="button" size="sm" onClick={submit}><Check />保存{label}</Button>
+  </div>;
+}
+
+/** 管理面板：列出全部账号与分类，内置项锁定不可删 */
+export function AccountManagePanel({ settings, account, category, onChange, onSelect, onEdit, onClose }: {
+  settings: AccountSettings; account: string; category: string;
+  onChange: (s: AccountSettings) => void; onSelect: (a: string, c: string) => void; onEdit: (m: NonNullable<ManagerMode>, account: string) => void; onClose: () => void;
+}) {
+  const options = accountOptions(settings);
+  return <div className="mt-3 space-y-3 rounded-xl border bg-muted/40 p-4">
+    <div className="flex items-center justify-between"><h4 className="text-sm font-bold">管理账号与分类</h4><Button size="icon" variant="ghost" aria-label="关闭管理" onClick={onClose}><X /></Button></div>
+    <p className="text-xs text-muted-foreground">自定义账号与分类仅保存在当前浏览器（清除浏览器数据会丢失）。内置账号和内置分类不可删除。</p>
+    {options.map(a => <div key={a.id} className="rounded-lg border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-bold">{a.name}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{a.builtin ? '内置·专属Skill' : '自定义·通用规则'}</span>
+        {!a.builtin && <span className="ml-auto flex gap-1">
+          <Button size="sm" variant="ghost" onClick={() => onEdit({ kind: 'account', edit: a.name }, a.name)}><Pencil />改名</Button>
+          <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`确定删除自定义账号「${a.name}」及其全部分类？`)) { onChange(deleteAccount(settings, a.id)); if (account === a.name) onSelect('', ''); } }}><Trash2 />删除</Button>
+        </span>}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {a.presetCategories.map(c => <span key={c} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"><Lock size={10} />{c}</span>)}
+        {(settings.categories[a.id] ?? []).map(c => <span key={c} className="inline-flex items-center gap-0.5 rounded-full border border-primary/30 bg-accent px-2 py-0.5 text-xs">
+          {c}
+          <button type="button" aria-label={`修改分类${c}`} className="p-0.5" onClick={() => onEdit({ kind: 'category', edit: c }, a.name)}><Pencil size={11} /></button>
+          <button type="button" aria-label={`删除分类${c}`} className="p-0.5" onClick={() => { if (window.confirm(`确定删除「${a.name}」的分类「${c}」？`)) { onChange(deleteCategory(settings, a.id, c)); if (account === a.name && category === c) onSelect(account, ''); } }}><Trash2 size={11} /></button>
+        </span>)}
+        {a.categories.length === 0 && <span className="text-xs text-muted-foreground">暂无分类</span>}
+      </div>
+    </div>)}
   </div>;
 }
