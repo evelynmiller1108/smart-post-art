@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { buildPrompt, parseKeywords, type StylePref } from "@/lib/prompt-builder";
-import { getBrand } from "@/lib/brands";
+import { getBrand, BRANDS } from "@/lib/brands";
+import { validName, validStyle } from "@/lib/custom-accounts";
 
 const SIZES = ["1024x1536", "1024x1792", "768x1024", "1024x1024"];
 const MAX_REFS = 8;
@@ -13,6 +14,8 @@ interface Body {
   style: StylePref;
   extra?: string;
   images?: { kind: string; dataUrl: string; name: string }[];
+  customAccount?: { styleDescription?: string };
+  customCategory?: boolean;
 }
 
 function err(message: string, status = 400) {
@@ -54,9 +57,22 @@ export const Route = createFileRoute("/api/generate")({
         } catch {
           return err("请求格式错误");
         }
-        const brand = getBrand(b.account);
-        if (!brand) return err("请选择有效账号");
-        if (!brand.categories.includes(b.category)) return err("分类与账号不匹配");
+        let customAccount: { styleDescription: string } | undefined;
+        try {
+          b.account = validName(b.account);
+          b.category = validName(b.category);
+          if (b.customAccount) {
+            if (BRANDS.some((x) => x.name === b.account)) return err("自定义账号不能与内置账号同名");
+            customAccount = { styleDescription: validStyle(b.customAccount.styleDescription) };
+          }
+        } catch (e) {
+          return err(`账号或分类无效：${(e as Error).message}`);
+        }
+        if (!customAccount) {
+          const brand = getBrand(b.account);
+          if (!brand) return err("请选择有效账号");
+          if (!brand.categories.includes(b.category) && b.customCategory !== true) return err("分类与账号不匹配");
+        }
         if (!b.title?.trim()) return err("请填写封面标题");
         if (parseKeywords(b.keywords || "").length === 0) return err("请填写关键词");
         if (!["auto", "strict", "creative"].includes(b.style)) return err("风格偏好无效");
@@ -66,7 +82,7 @@ export const Route = createFileRoute("/api/generate")({
         const referenceSummary = useEdits
           ? `已附参考图：${images.map((i) => i.kind).join("、")}。请保留人物身份、Logo与产品外观的真实性。`
           : undefined;
-        const prompt = buildPrompt({ ...b, referenceSummary });
+        const prompt = buildPrompt({ account: b.account, category: b.category, title: b.title, keywords: b.keywords, style: b.style, extra: b.extra, referenceSummary, customAccount });
 
         let lastError = "";
         for (const size of SIZES) {

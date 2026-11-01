@@ -1,22 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ModuleNav } from "@/components/module-nav";
+import { SiteHeader } from "@/components/site-header";
+import { moduleHead } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { ACCEPT_IMAGES, MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, UPLOAD_LABELS, UPLOAD_LIMITS, validateCount, validateImage, validateTotalBytes, type UploadKey } from "@/lib/background/uploads";
 import { BG_TYPES, DEFAULT_VIDEO, clampVideo, heightFor169, type BgType, type VideoBox } from "@/lib/background/layout";
 import { composeBackground, composePreview } from "@/lib/background/compose";
 
 export const Route = createFileRoute("/background")({
-  head: () => ({
-    meta: [
-      { title: "AI背景图生成器 · 视频号承载背景" },
-      { name: "description", content: "上传官方主KV，生成1080×1920微信视频号承载背景图，并用16:9视频覆盖模拟检查安全区。" },
-      { property: "og:title", content: "AI背景图生成器 · 视频号承载背景" },
-      { property: "og:description", content: "基于官方KV生成9:16视频号承载背景，附视频覆盖模拟预览与PNG下载。" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => moduleHead('AI背景图生成器', '上传官方主KV，生成1080×1920微信视频号承载背景图，并用16:9视频覆盖模拟检查安全区。'),
   component: BackgroundPage,
 });
 
@@ -120,20 +112,10 @@ function BackgroundPage() {
 
   return (
     <div className="min-h-screen bg-dots-soft">
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-[14px] bg-brand-gradient text-lg font-black text-primary-foreground shadow-glow">背</div>
-            <div>
-              <h1 className="text-[17px] font-black leading-tight tracking-tight">AI背景图生成器</h1>
-              <p className="text-xs text-muted-foreground">微信视频号承载背景 · 1080×1920</p>
-            </div>
-          </div>
-          <ModuleNav active="bg" />
-        </div>
-      </header>
+      <SiteHeader active="bg" />
 
       <main className="mx-auto max-w-[1240px] px-6 pb-12 pt-9">
+        <h2 className="mb-6 text-2xl font-black">AI背景图生成器 <span className="text-sm font-medium text-muted-foreground">微信视频号承载背景 · 1080×1920</span></h2>
         {config && (!config.configured || !config.supportsEdits) && (
           <div className="mb-6 rounded-2xl border border-warning-foreground/20 bg-warning p-5 text-sm text-warning-foreground">
             {!config.configured ? "未配置 IMAGE_API_KEY：请在 项目设置 → Secrets 添加后刷新。" : "当前图片服务未开启参考图输入：需将 IMAGE_API_SUPPORTS_EDITS 设为 true（且服务商支持 /images/edits），否则无法根据主KV生成。"}
