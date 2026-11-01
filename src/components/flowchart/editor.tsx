@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlow, ReactFlowProvider, Background, Handle, Position, BaseEdge, EdgeLabelRenderer, addEdge, applyNodeChanges, applyEdgeChanges, useReactFlow, type NodeProps, type EdgeProps, type Connection } from '@xyflow/react';
 import { ArrowRight, Workflow, WandSparkles, Pencil, Plus, Trash2, ZoomIn, ZoomOut, Scan, Maximize, Minimize, Download, FileCode2, X, Check, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ModuleNav } from '@/components/module-nav';
+import { SiteHeader } from '@/components/site-header';
 import { EXAMPLES, STYLE_OPTIONS, parseFlowText, layoutGraph, deleteSelection, nodeSize, wrapLabel, edgeGeometry, type FlowNode, type Graph, type Direction, type FlowStyle, type NodeKind } from '@/lib/flowchart/model';
 import { createFlowSvg, readPalette, preparePng, deliverFile } from '@/lib/flowchart/export';
 import { ImageFlowGenerator } from './image-generator';
@@ -104,15 +104,10 @@ function Editor() {
   }
 
   return <div className="flow-page min-h-screen bg-card text-foreground">
-    <header className="border-b border-border bg-card">
-      <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
-        <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground"><Workflow size={22} /></div><div><p className="text-base font-black">Smart Post Art</p><p className="text-xs text-muted-foreground">智能创作工作台</p></div></div>
-        <ModuleNav active="flow" />
-      </div>
-    </header>
+    <SiteHeader active="flow" />
     <main className="mx-auto max-w-[1560px] px-5 py-7 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary"><Workflow size={14} /><span>流程设计</span><span className="text-muted-foreground">/</span><span>标准流程图</span></div><h1 className="text-3xl font-black">AI 智能流程图</h1></div>
+        <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary"><Workflow size={14} /><span>流程设计</span><span className="text-muted-foreground">/</span><span>标准流程图</span></div><h2 className="text-3xl font-black">AI 智能流程图</h2></div>
         <div className="flex flex-wrap gap-1 rounded-md border border-border bg-muted/50 p-1" aria-label="流程图模式">
           <Button variant={engine === 'image' ? 'default' : 'ghost'} aria-pressed={engine === 'image'} onClick={() => setEngine('image')}><WandSparkles />GPT直出流程图</Button>
           <Button variant={engine === 'structured' ? 'default' : 'ghost'} aria-pressed={engine === 'structured'} onClick={() => { setEngine('structured'); setTimeout(fit, 120); }}><Workflow />结构化流程图</Button>

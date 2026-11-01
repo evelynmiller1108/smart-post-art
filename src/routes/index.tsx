@@ -1,21 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { PUBLIC_BRANDS, getPublicBrand, categoryAfterAccountChange } from "@/lib/brands/public";
+import { getPublicBrand } from "@/lib/brands/public";
+import { accountOptions, emptySettings, loadSettings, storeSettings, type AccountSettings } from "@/lib/custom-accounts";
+import { AccountForm, AccountManagePanel, type ManagerMode } from "@/components/account-manager";
+import { SiteHeader } from "@/components/site-header";
+import { moduleHead } from "@/lib/site";
 import { parseKeywords, type StylePref } from "@/lib/keywords";
 import { composeCover } from "@/lib/compose-cover";
-import { ModuleNav } from "@/components/module-nav";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "AI自媒体封面生成器" },
-      { name: "description", content: "为AI自媒体账号一键生成3:4竖版封面图，支持账号规范、关键词与参考图。" },
-      { property: "og:title", content: "AI自媒体封面生成器" },
-      { property: "og:description", content: "为AI自媒体账号一键生成3:4竖版封面图。" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => moduleHead('AI封面生成器', '为AI自媒体账号一键生成3:4竖版封面图，支持内置账号规范、自定义账号与分类、关键词与参考图。'),
   component: Index,
 });
 
@@ -47,6 +41,10 @@ function Index() {
   const [config, setConfig] = useState<Config | null>(null);
   const [account, setAccount] = useState("");
   const [category, setCategory] = useState("");
+  const [settings, setSettings] = useState<AccountSettings>(emptySettings);
+  const [mode, setMode] = useState<ManagerMode>(null);
+  const [manage, setManage] = useState(false);
+  const [storeError, setStoreError] = useState("");
   const [title, setTitle] = useState("");
   const [keywords, setKeywords] = useState("");
   const [style, setStyle] = useState<StylePref>("auto");
@@ -58,6 +56,13 @@ function Index() {
   const [progress, setProgress] = useState(0);
   const [apiError, setApiError] = useState("");
   const [result, setResult] = useState<{ image: string; size: string; usedReferences: boolean } | null>(null);
+
+  useEffect(() => { setSettings(loadSettings()); }, []);
+  function updateSettings(next: AccountSettings) {
+    setSettings(next);
+    setStoreError(storeSettings(next) ? "" : "浏览器存储不可用，本次修改刷新后不会保留");
+  }
+  function select(a: string, c: string) { setAccount(a); setCategory(c); }
 
   useEffect(() => {
     fetch("/api/config").then((r) => r.json()).then(setConfig).catch(() => setConfig(null));
@@ -71,6 +76,8 @@ function Index() {
   }, [loading]);
 
   const brand = getPublicBrand(account);
+  const option = accountOptions(settings).find((o) => o.name === account);
+  const custom = settings.accounts.find((a) => a.name === account);
   const totalUploads = Object.values(uploads).flat().length;
   const stage = progress < 25 ? "正在准备账号规范" : progress < 65 ? "AI 正在绘制画面" : progress < 90 ? "正在细化文字与版式" : "正在收尾合成";
   const titleIdeas = category ? [`${category} 现场实录`, ...TITLE_IDEAS] : TITLE_IDEAS;
@@ -132,7 +139,11 @@ function Index() {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ account, category, title, keywords, style, extra, images }),
+        body: JSON.stringify({
+          account, category, title, keywords, style, extra, images,
+          ...(custom ? { customAccount: { styleDescription: custom.styleDescription } } : {}),
+          ...(option?.builtin && !option.presetCategories.includes(category) ? { customCategory: true } : {}),
+        }),
       });
       const j = await res.json().catch(() => ({ error: `服务器返回异常（${res.status}）` }));
       if (!res.ok || !j.image) throw new Error(j.error || "生成失败");
@@ -160,16 +171,7 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-dots-soft">
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-[14px] bg-brand-gradient font-display text-lg font-black text-primary-foreground shadow-glow">封</div>
-            <div>
-              <h1 className="text-[17px] font-black leading-tight tracking-tight">AI自媒体封面生成器</h1>
-              <p className="text-xs text-muted-foreground">按账号规范生成 3:4 竖版封面</p>
-            </div>
-          </div>
-          <ModuleNav active="cover" />
+      <SiteHeader active="cover">
           {config && (
             <span
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
@@ -180,15 +182,15 @@ function Index() {
               {config.configured ? `已连接 · ${config.model}` : "未配置接口密钥"}
             </span>
           )}
-        </div>
-      </header>
+      </SiteHeader>
 
       <main className="mx-auto max-w-[1240px] px-6 pb-12 pt-9">
         <div className="max-w-2xl">
           <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-primary">Cover Studio</p>
-          <h2 className="mt-2 text-3xl font-black leading-tight tracking-tight sm:text-[34px]">
+          <h2 className="mt-1 text-lg font-black text-muted-foreground">AI封面生成器</h2>
+          <p className="mt-2 text-3xl font-black leading-tight tracking-tight sm:text-[34px]">
             选账号、填关键词，一条命令出封面
-          </h2>
+          </p>
           <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
             账号的版式与用色规范已内置在生成流程里，你只需要描述内容。左侧填写配置，右侧实时预览 3:4 竖版成品。
           </p>
@@ -219,21 +221,32 @@ function Index() {
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <Field label="账号" required error={errors["account"]}>
                 <SelectWrap>
-                  <select className={`${field} appearance-none pr-9`} value={account} onChange={(e) => { setAccount(e.target.value); setCategory(categoryAfterAccountChange(e.target.value)); }}>
+                  <select aria-label="账号" className={`${field} appearance-none pr-9`} value={account} onChange={(e) => { select(e.target.value, ""); setMode(null); }}>
                     <option value="">请选择账号</option>
-                    {PUBLIC_BRANDS.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+                    {accountOptions(settings).map((b) => <option key={b.id} value={b.name}>{b.name}{b.builtin ? "" : "（自定义）"}</option>)}
                   </select>
                 </SelectWrap>
+                <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs font-semibold text-primary">
+                  <button type="button" onClick={() => { setManage(false); setMode({ kind: "account" }); }}>+ 新增账号</button>
+                  <button type="button" onClick={() => { setMode(null); setManage((m) => !m); }}>管理账号与分类</button>
+                </div>
               </Field>
               <Field label="分类" required error={errors["category"]}>
                 <SelectWrap>
-                  <select className={`${field} appearance-none pr-9 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`} value={category} disabled={!brand} onChange={(e) => setCategory(e.target.value)}>
-                    <option value="">{brand ? "请选择分类" : "请先选择账号"}</option>
-                    {brand?.categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                  <select aria-label="分类" className={`${field} appearance-none pr-9 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`} value={category} disabled={!option} onChange={(e) => setCategory(e.target.value)}>
+                    <option value="">{option ? (option.categories.length ? "请选择分类" : "该账号暂无分类，请新增") : "请先选择账号"}</option>
+                    {option?.categories.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </SelectWrap>
+                <div className="mt-1.5 text-xs font-semibold text-primary">
+                  <button type="button" disabled={!option} className="disabled:text-muted-foreground" onClick={() => { setManage(false); setMode({ kind: "category" }); }}>+ 新增分类</button>
+                </div>
               </Field>
             </div>
+            {custom && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">「{custom.name}」是自定义账号，将使用通用封面风格规则{custom.styleDescription ? "并参考你填写的风格说明" : ""}，未接入专属Skill。</p>}
+            {storeError && <p role="alert" className="mt-2 text-xs text-destructive">{storeError}</p>}
+            {mode && <AccountForm key={`${mode.kind}-${mode.edit ?? "new"}-${account}`} mode={mode} settings={settings} account={account} onChange={updateSettings} onSelect={select} onClose={() => setMode(null)} />}
+            {manage && <AccountManagePanel settings={settings} account={account} category={category} onChange={updateSettings} onSelect={select} onEdit={(m, a) => { if (m.kind === "category") select(a, ""); setManage(false); setMode(m); }} onClose={() => setManage(false)} />}
 
             <div className="mt-8 grid gap-5">
               <div className="flex items-center gap-3">
