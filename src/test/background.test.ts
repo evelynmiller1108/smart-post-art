@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { Route } from "@/routes/api/background";
-import { DEFAULT_VIDEO, clampVideo, fitRect } from "@/lib/background/layout";
+import { DEFAULT_VIDEO, clampVideo, fitRect, safeOptionalInfo } from "@/lib/background/layout";
 import { buildBackgroundPrompt } from "@/lib/background/skill.server";
 import { MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, validateImage, validateTotalBytes } from "@/lib/background/uploads";
 
@@ -13,6 +13,26 @@ const env = { ...process.env };
 afterEach(() => { process.env = { ...env }; vi.unstubAllGlobals(); });
 
 describe("视频号背景图", () => {
+  it("填写日期地点但未验证真实发布UI时省略", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海")).toEqual({ date: undefined, place: undefined });
+  });
+  it("只有截图没有人工顶部确认仍省略日期地点", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海", { screenshotProvided: true, topVerified: false })).toEqual({ date: undefined, place: undefined });
+  });
+  it("无截图不能仅凭确认允许日期地点", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海", { screenshotProvided: false, topVerified: true })).toEqual({ date: undefined, place: undefined });
+  });
+  it("对照真实截图确认顶部空位后保留用户日期地点", () => {
+    expect(safeOptionalInfo(" 2026年11月2日 ", " 上海 ", { screenshotProvided: true, topVerified: true })).toEqual({ date: "2026年11月2日", place: "上海" });
+  });
+  it("已核验但未填写的可选信息不编造", () => {
+    expect(safeOptionalInfo("", undefined, { screenshotProvided: true, topVerified: true })).toEqual({ date: undefined, place: undefined });
+  });
+  it("质检标记格式错误不调用模型", async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    expect((await post({ kv, review: { screenshotProvided: "true", topVerified: true } })).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("默认视频遮挡为 x0–1080、y704–1312", () => {
     expect(DEFAULT_VIDEO).toEqual({ x: 0, y: 704, w: 1080, h: 608 });
   });
