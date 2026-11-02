@@ -7,8 +7,12 @@ export interface VideoBox { x: number; y: number; w: number; h: number }
 export const DEFAULT_VIDEO: VideoBox = { x: 0, y: 704, w: 1080, h: 608 };
 /** 默认参考分区（可调整，不等于视频框） */
 export const ZONES = { topEnd: 480, middleEnd: 1536 } as const;
-/** 底部文字底缘建议不低于此线 */
-export const TEXT_BOTTOM_LIMIT = 1728;
+
+/** 日期地点仅在用户对照实际发布页确认顶部空位后允许显示。 */
+export function safeOptionalInfo(date?: string, place?: string, review?: { screenshotProvided: boolean; topVerified: boolean }) {
+  const verified = review?.screenshotProvided === true && review.topVerified === true;
+  return { date: verified ? date?.trim() || undefined : undefined, place: verified ? place?.trim() || undefined : undefined };
+}
 
 export const BG_TYPES = ["大会活动", "AI产品", "校园活动", "品牌专题", "其他"] as const;
 export type BgType = (typeof BG_TYPES)[number];

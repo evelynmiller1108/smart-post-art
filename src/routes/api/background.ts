@@ -9,6 +9,7 @@ const bodySchema = z.object({
   date: z.string().max(30).optional(), place: z.string().max(40).optional(), extra: z.string().max(400).optional(),
   video: z.object({ x: z.number().finite().optional(), y: z.number().finite().optional(), w: z.number().finite().optional(), h: z.number().finite().optional() }).optional(),
   kv: imgSchema.optional(), kvs: z.array(imgSchema).optional(), logos: z.array(imgSchema).optional(), assets: z.array(imgSchema).optional(),
+  review: z.object({ screenshotProvided: z.boolean(), topVerified: z.boolean() }).optional(),
 });
 
 async function readBoundedJson(request: Request): Promise<unknown> {
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/api/background")({
           type, name: short(b.name, 40), slogan: short(b.slogan, 40), date: short(b.date, 30), place: short(b.place, 40),
           extra: short(b.extra, 400), video: clampVideo({ x: b.video?.x ?? 0, y: b.video?.y ?? 704, w: b.video?.w ?? 1080, h: b.video?.h ?? 608 }),
           refs: { kv: kvs.length, logo: logos.length, asset: assets.length },
+          review: b.review,
         });
 
         let last = "";
