@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { Route } from "@/routes/api/background";
-import { DEFAULT_VIDEO, clampVideo, fitRect } from "@/lib/background/layout";
+import { DEFAULT_VIDEO, clampVideo, fitRect, safeOptionalInfo } from "@/lib/background/layout";
 import { buildBackgroundPrompt } from "@/lib/background/skill.server";
 import { MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, validateImage, validateTotalBytes } from "@/lib/background/uploads";
 
@@ -13,6 +13,49 @@ const env = { ...process.env };
 afterEach(() => { process.env = { ...env }; vi.unstubAllGlobals(); });
 
 describe("视频号背景图", () => {
+  it("填写日期地点但未验证真实发布UI时省略", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海")).toEqual({ date: undefined, place: undefined });
+  });
+  it("只有截图没有人工顶部确认仍省略日期地点", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海", { screenshotProvided: true, topVerified: false })).toEqual({ date: undefined, place: undefined });
+  });
+  it("无截图不能仅凭确认允许日期地点", () => {
+    expect(safeOptionalInfo("2026年11月2日", "上海", { screenshotProvided: false, topVerified: true })).toEqual({ date: undefined, place: undefined });
+  });
+  it("对照真实截图确认顶部空位后保留用户日期地点", () => {
+    expect(safeOptionalInfo(" 2026年11月2日 ", " 上海 ", { screenshotProvided: true, topVerified: true })).toEqual({ date: "2026年11月2日", place: "上海" });
+  });
+  it("已核验但未填写的可选信息不编造", () => {
+    expect(safeOptionalInfo("", undefined, { screenshotProvided: true, topVerified: true })).toEqual({ date: undefined, place: undefined });
+  });
+  it("质检标记格式错误不调用模型", async () => {
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    expect((await post({ kv, review: { screenshotProvided: "true", topVerified: true } })).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it.each([false, true])("真实编辑请求日期地点由顶部核验状态%j控制", async (verified) => {
+    process.env["IMAGE_API_KEY"] = "test-key";
+    process.env["IMAGE_API_SUPPORTS_EDITS"] = "true";
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: [{ b64_json: "aW1hZ2U=" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await post({ kvs: [kv], name: "品牌大会", date: "2026年11月2日", place: "上海", review: { screenshotProvided: true, topVerified: verified } });
+    expect(res.status).toBe(200);
+    const body = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+    const prompt = String(body.get("prompt"));
+    expect(prompt.includes("2026年11月2日")).toBe(verified);
+    expect(prompt.includes("上海")).toBe(verified);
+    expect(prompt).not.toContain("1728");
+    expect(body.getAll("image[]")).toHaveLength(1);
+  });
+  it("v1.2模型指令管理连续背景与纯净最终图", () => {
+    const p = buildBackgroundPrompt({ type: "大会活动", video: DEFAULT_VIDEO, refs: { kv: 5, logo: 0, asset: 0 } });
+    expect(p).toContain("不是三段硬拼");
+    expect(p).toContain("严禁y480/y1536突然硬切");
+    expect(p).toContain("最终背景禁止黑色视频块、视频静帧、平台UI、分区线、安全线、尺寸标签和诊断文字");
+    expect(p).toContain("秒数、耳机、地点标签、简介、互动图标");
+    expect(p).toContain("第1至第5张");
+    expect(p).not.toContain("底部区的上半部");
+  });
   it("默认视频遮挡为 x0–1080、y704–1312", () => {
     expect(DEFAULT_VIDEO).toEqual({ x: 0, y: 704, w: 1080, h: 608 });
   });

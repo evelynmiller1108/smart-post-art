@@ -187,8 +187,7 @@ function Index() {
 
       <main className="mx-auto max-w-[1240px] px-6 pb-12 pt-9">
         <div className="max-w-2xl">
-          <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-primary">Cover Studio</p>
-          <h2 className="mt-1 text-lg font-black text-muted-foreground">AI封面生成器</h2>
+          <h2 className="text-lg font-black text-muted-foreground">AI封面生成器</h2>
           <p className="mt-2 text-3xl font-black leading-tight tracking-tight sm:text-[34px]">
             选账号、填关键词，一条命令出封面
           </p>
