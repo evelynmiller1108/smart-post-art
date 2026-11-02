@@ -69,7 +69,7 @@ export function systemPrompt(input:ScriptInput, rules:string[], template: {id:st
 export async function generateScript(request:Request, raw:unknown) {
   const {client,userId}=await authenticated(request);
   const parsed=scriptInput.safeParse(raw); if(!parsed.success) throw new ScriptError(parsed.error.issues[0]?.message || '输入无效');
-  const input=parsed.data; const {key,base,model}=textConfig();
+  const input=parsed.data; const {key,base,model,jsonMode}=textConfig();
   if(!key) throw new ScriptError('需配置文本模型：在项目设置 → Secrets 添加 TEXT_API_KEY、TEXT_API_BASE_URL、TEXT_API_MODEL；也支持已有 OPENAI_API_KEY。不会使用图片密钥。',503);
   const {data:templates,error}=await client.from('script_templates').select('*'); if(error || !templates?.length) throw new ScriptError('叙事模板读取失败',503);
   const signals=`${input.topic} ${input.summary} ${input.focus} ${input.materials}`;
