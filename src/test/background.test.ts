@@ -33,6 +33,29 @@ describe("视频号背景图", () => {
     expect((await post({ kv, review: { screenshotProvided: "true", topVerified: true } })).status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it.each([false, true])("真实编辑请求日期地点由顶部核验状态%j控制", async (verified) => {
+    process.env["IMAGE_API_KEY"] = "test-key";
+    process.env["IMAGE_API_SUPPORTS_EDITS"] = "true";
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: [{ b64_json: "aW1hZ2U=" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await post({ kvs: [kv], name: "品牌大会", date: "2026年11月2日", place: "上海", review: { screenshotProvided: true, topVerified: verified } });
+    expect(res.status).toBe(200);
+    const body = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+    const prompt = String(body.get("prompt"));
+    expect(prompt.includes("2026年11月2日")).toBe(verified);
+    expect(prompt.includes("上海")).toBe(verified);
+    expect(prompt).not.toContain("1728");
+    expect(body.getAll("image[]")).toHaveLength(1);
+  });
+  it("v1.2模型指令管理连续背景与纯净最终图", () => {
+    const p = buildBackgroundPrompt({ type: "大会活动", video: DEFAULT_VIDEO, refs: { kv: 5, logo: 0, asset: 0 } });
+    expect(p).toContain("不是三段硬拼");
+    expect(p).toContain("严禁y480/y1536突然硬切");
+    expect(p).toContain("最终背景禁止黑色视频块、视频静帧、平台UI、分区线、安全线、尺寸标签和诊断文字");
+    expect(p).toContain("秒数、耳机、地点标签、简介、互动图标");
+    expect(p).toContain("第1至第5张");
+    expect(p).not.toContain("底部区的上半部");
+  });
   it("默认视频遮挡为 x0–1080、y704–1312", () => {
     expect(DEFAULT_VIDEO).toEqual({ x: 0, y: 704, w: 1080, h: 608 });
   });

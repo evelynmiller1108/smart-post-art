@@ -91,7 +91,7 @@ export const Route = createFileRoute("/api/background")({
           type, name: short(b.name, 40), slogan: short(b.slogan, 40), date: short(b.date, 30), place: short(b.place, 40),
           extra: short(b.extra, 400), video: clampVideo({ x: b.video?.x ?? 0, y: b.video?.y ?? 704, w: b.video?.w ?? 1080, h: b.video?.h ?? 608 }),
           refs: { kv: kvs.length, logo: logos.length, asset: assets.length },
-          review: b.review,
+          ...(b.review ? { review: b.review } : {}),
         });
 
         let last = "";
