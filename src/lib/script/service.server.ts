@@ -25,10 +25,10 @@ export async function authenticated(request: Request) {
   if(error || !data.user) throw new ScriptError('登录已失效，请重新登录',401);
   return {client,userId:data.user.id};
 }
-export async function boundedBody(request: Request) {
+export async function boundedBody(request: Request, limit = 256*1024) {
   const reader=request.body?.getReader(); if(!reader) throw new ScriptError('请求为空');
   let total=0; const chunks:Uint8Array[]=[];
-  while(true){const {done,value}=await reader.read(); if(done) break; total+=value.byteLength; if(total>256*1024){ await reader.cancel(); throw new ScriptError('提交内容过大，最多256KB',413); } chunks.push(value);}
+  while(true){const {done,value}=await reader.read(); if(done) break; total+=value.byteLength; if(total>limit){ await reader.cancel(); throw new ScriptError(`提交内容过大，最多${Math.round(limit/1024)}KB`,413); } chunks.push(value);}
   const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
   try {return JSON.parse(new TextDecoder().decode(bytes)) as unknown;} catch {throw new ScriptError('提交格式无效');}
 }

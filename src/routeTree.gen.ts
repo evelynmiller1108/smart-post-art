@@ -19,6 +19,8 @@ import { Route as ApiBackgroundRouteImport } from './routes/api/background'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
 import { Route as ApiScriptRouteImport } from './routes/api/script'
+import { Route as ApiScriptReferenceImageRouteImport } from './routes/api/script-reference-image'
+import { Route as ApiScriptReferenceUrlRouteImport } from './routes/api/script-reference-url'
 import { Route as ApiScriptTestRouteImport } from './routes/api/script-test'
 import { Route as ApiPublicFlowchartImageRouteImport } from './routes/api/public/flowchart-image'
 
@@ -72,6 +74,16 @@ const ApiScriptRoute = ApiScriptRouteImport.update({
   path: '/api/script',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScriptReferenceImageRoute = ApiScriptReferenceImageRouteImport.update({
+  id: '/api/script-reference-image',
+  path: '/api/script-reference-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiScriptReferenceUrlRoute = ApiScriptReferenceUrlRouteImport.update({
+  id: '/api/script-reference-url',
+  path: '/api/script-reference-url',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScriptTestRoute = ApiScriptTestRouteImport.update({
   id: '/api/script-test',
   path: '/api/script-test',
@@ -94,6 +106,8 @@ export interface FileRoutesByFullPath {
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/script': typeof ApiScriptRoute
+  '/api/script-reference-image': typeof ApiScriptReferenceImageRoute
+  '/api/script-reference-url': typeof ApiScriptReferenceUrlRoute
   '/api/script-test': typeof ApiScriptTestRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
@@ -108,6 +122,8 @@ export interface FileRoutesByTo {
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/script': typeof ApiScriptRoute
+  '/api/script-reference-image': typeof ApiScriptReferenceImageRoute
+  '/api/script-reference-url': typeof ApiScriptReferenceUrlRoute
   '/api/script-test': typeof ApiScriptTestRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
@@ -123,6 +139,8 @@ export interface FileRoutesById {
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
   '/api/script': typeof ApiScriptRoute
+  '/api/script-reference-image': typeof ApiScriptReferenceImageRoute
+  '/api/script-reference-url': typeof ApiScriptReferenceUrlRoute
   '/api/script-test': typeof ApiScriptTestRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
@@ -139,6 +157,8 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/generate'
     | '/api/script'
+    | '/api/script-reference-image'
+    | '/api/script-reference-url'
     | '/api/script-test'
     | '/api/public/flowchart-image'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +173,8 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/generate'
     | '/api/script'
+    | '/api/script-reference-image'
+    | '/api/script-reference-url'
     | '/api/script-test'
     | '/api/public/flowchart-image'
   id:
@@ -167,6 +189,8 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/generate'
     | '/api/script'
+    | '/api/script-reference-image'
+    | '/api/script-reference-url'
     | '/api/script-test'
     | '/api/public/flowchart-image'
   fileRoutesById: FileRoutesById
@@ -182,6 +206,8 @@ export interface RootRouteChildren {
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
   ApiScriptRoute: typeof ApiScriptRoute
+  ApiScriptReferenceImageRoute: typeof ApiScriptReferenceImageRoute
+  ApiScriptReferenceUrlRoute: typeof ApiScriptReferenceUrlRoute
   ApiScriptTestRoute: typeof ApiScriptTestRoute
   ApiPublicFlowchartImageRoute: typeof ApiPublicFlowchartImageRoute
 }
@@ -258,6 +284,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiScriptRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/script-reference-image': {
+      id: '/api/script-reference-image'
+      path: '/api/script-reference-image'
+      fullPath: '/api/script-reference-image'
+      preLoaderRoute: typeof ApiScriptReferenceImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/script-reference-url': {
+      id: '/api/script-reference-url'
+      path: '/api/script-reference-url'
+      fullPath: '/api/script-reference-url'
+      preLoaderRoute: typeof ApiScriptReferenceUrlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/script-test': {
       id: '/api/script-test'
       path: '/api/script-test'
@@ -286,6 +326,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
   ApiScriptRoute: ApiScriptRoute,
+  ApiScriptReferenceImageRoute: ApiScriptReferenceImageRoute,
+  ApiScriptReferenceUrlRoute: ApiScriptReferenceUrlRoute,
   ApiScriptTestRoute: ApiScriptTestRoute,
   ApiPublicFlowchartImageRoute: ApiPublicFlowchartImageRoute,
 }
