@@ -16,14 +16,15 @@ export async function extractText(file: File): Promise<string> {
   } else if (ext === 'pdf') {
     const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
     pdf.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
-    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const loadingTask = pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    const doc = await loadingTask.promise;
     try {
       if (doc.numPages > 50) throw new Error('PDF最多50页，请拆分上传');
       for (let i = 1; i <= doc.numPages; i++) {
         const content = await (await doc.getPage(i)).getTextContent();
         text += content.items.map(x => 'str' in x ? x.str : '').join(' ') + '\n';
       }
-    } finally { await doc.destroy(); }
+    } finally { await loadingTask.destroy(); }
   } else throw new Error('该文件请在知识库导入');
   if (!text.trim()) throw new Error('未读取到文字；扫描PDF需要先识别文字，不会假装分析');
   if (text.length > 40000) throw new Error('解析内容超过40000字，请拆分资料');
@@ -46,8 +47,8 @@ export function normalizeRecord(row: Record<string, unknown>): TablesInsert<'scr
 export async function importRows(file: File): Promise<Record<string, unknown>[]> {
   validateDocument(file);
   if (/\.xlsx$/i.test(file.name)) {
-    const read = (await import('read-excel-file/browser')).default;
-    const rows = await read(file);
+    const { readSheet } = await import('read-excel-file/browser');
+    const rows = await readSheet(file, 1);
     if (rows.length > 501) throw new Error('单次最多500篇');
     const headers = rows.shift()?.map(String) ?? [];
     return rows.filter(r=>r.some(v=>v!==null && v!=='')).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i] ?? ''])));
