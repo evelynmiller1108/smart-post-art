@@ -33,7 +33,7 @@ export async function extractText(file: File): Promise<string> {
 const aliases: Record<string, string[]> = {
   sequence:['序号','id','number'], title:['题目','标题'], original_text:['原始全文','原文','全文','originalScript','originalText','script'], primary_type:['一级分类','内容类型','primaryType','primaryCategory','category','contentType'],
   secondary_type:['二级','二级类型','secondaryType','secondaryCategory','subcategory'], template_id:['模板','templateId','template'], brand_exposure:['联想露出','brandExposure','lenovoExposure'], quality_issues:['质量问题','qualityIssues'],
-  improvements:['改进建议','improvementSuggestions','suggestions'], reference_status:['引用状态','referenceStatus'], tags:['标签'],
+  improvements:['改进建议','improvementSuggestions','qualitySuggestions','suggestions'], reference_status:['引用状态','referenceStatus'], tags:['标签'],
 };
 export function normalizeRecord(row: Record<string, unknown>): TablesInsert<'script_knowledge'> {
   row=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.replace(/^\uFEFF/,'').trim(),value]));

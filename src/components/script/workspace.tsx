@@ -40,10 +40,10 @@ export function ScriptWorkspace(){
   }
   async function save(){
     if(!signed){setNotice('保存草稿需要登录');return;} if(!input.topic.trim()){setNotice('请填写主题');return;} setBusy(true);
-    try{const record={title:input.topic,account:input.account,category:input.category,duration:input.duration,input:{...input},...output,template_id:templateId,updated_at:new Date().toISOString()};
+    try{if(!userId)throw new Error('请重新登录');const record={owner_id:userId,title:input.topic,account:input.account,category:input.category,duration:input.duration,input:{...input},...output,template_id:templateId,updated_at:new Date().toISOString()};
       const result=draftId?await supabase.from('script_drafts').update(record).eq('id',draftId).select().single():await supabase.from('script_drafts').insert(record).select().single();
       if(result.error || !result.data)throw new Error('保存失败，请检查登录状态或稍后重试');
-      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本保存失败，请稍后重试');
+      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({owner_id:userId,draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本保存失败，请稍后重试');
       await refreshDrafts();setNotice('草稿与新版本已保存');await loadVersions(result.data.id);
     }catch(e){setNotice(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}
   }
