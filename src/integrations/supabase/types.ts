@@ -14,7 +14,197 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      script_drafts: {
+        Row: {
+          account: string
+          basic_info: string
+          category: string
+          duration: number
+          id: string
+          input: Json
+          narration: string
+          owner_id: string
+          quality_check: string
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          account?: string
+          basic_info?: string
+          category?: string
+          duration?: number
+          id?: string
+          input?: Json
+          narration?: string
+          owner_id?: string
+          quality_check?: string
+          template_id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          account?: string
+          basic_info?: string
+          category?: string
+          duration?: number
+          id?: string
+          input?: Json
+          narration?: string
+          owner_id?: string
+          quality_check?: string
+          template_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      script_knowledge: {
+        Row: {
+          brand_exposure: string
+          created_at: string
+          id: string
+          improvements: string
+          original_text: string
+          owner_id: string
+          primary_type: string
+          quality_issues: string
+          reference_status: string
+          secondary_type: string
+          sequence: string
+          tags: string[]
+          template_id: string
+          title: string
+        }
+        Insert: {
+          brand_exposure?: string
+          created_at?: string
+          id?: string
+          improvements?: string
+          original_text?: string
+          owner_id?: string
+          primary_type?: string
+          quality_issues?: string
+          reference_status?: string
+          secondary_type?: string
+          sequence?: string
+          tags?: string[]
+          template_id?: string
+          title: string
+        }
+        Update: {
+          brand_exposure?: string
+          created_at?: string
+          id?: string
+          improvements?: string
+          original_text?: string
+          owner_id?: string
+          primary_type?: string
+          quality_issues?: string
+          reference_status?: string
+          secondary_type?: string
+          sequence?: string
+          tags?: string[]
+          template_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      script_rules: {
+        Row: {
+          content: string
+          id: string
+          kind: string
+        }
+        Insert: {
+          content: string
+          id: string
+          kind: string
+        }
+        Update: {
+          content?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: []
+      }
+      script_templates: {
+        Row: {
+          case_numbers: string
+          category: string
+          checks: string
+          conditions: string
+          created_at: string
+          id: string
+          materials: string
+          name: string
+          owner_id: string | null
+          structure: string
+        }
+        Insert: {
+          case_numbers?: string
+          category: string
+          checks?: string
+          conditions?: string
+          created_at?: string
+          id: string
+          materials?: string
+          name: string
+          owner_id?: string | null
+          structure?: string
+        }
+        Update: {
+          case_numbers?: string
+          category?: string
+          checks?: string
+          conditions?: string
+          created_at?: string
+          id?: string
+          materials?: string
+          name?: string
+          owner_id?: string | null
+          structure?: string
+        }
+        Relationships: []
+      }
+      script_versions: {
+        Row: {
+          basic_info: string
+          created_at: string
+          draft_id: string
+          id: string
+          narration: string
+          owner_id: string
+          quality_check: string
+        }
+        Insert: {
+          basic_info?: string
+          created_at?: string
+          draft_id: string
+          id?: string
+          narration?: string
+          owner_id?: string
+          quality_check?: string
+        }
+        Update: {
+          basic_info?: string
+          created_at?: string
+          draft_id?: string
+          id?: string
+          narration?: string
+          owner_id?: string
+          quality_check?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "script_versions_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "script_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
