@@ -36,6 +36,7 @@ const aliases: Record<string, string[]> = {
   improvements:['改进建议','improvementSuggestions','suggestions'], reference_status:['引用状态','referenceStatus'], tags:['标签'],
 };
 export function normalizeRecord(row: Record<string, unknown>): TablesInsert<'script_knowledge'> {
+  row=Object.fromEntries(Object.entries(row).map(([key,value])=>[key.replace(/^\uFEFF/,'').trim(),value]));
   const get = (key: string) => {
     const value=row[key] ?? aliases[key]?.map(a=>row[a]).find(v=>v!==undefined) ?? '';
     if(Array.isArray(value)){if(!value.every(v=>typeof v==='string'))throw new Error(`${key}数组必须为文字`);return value.join('，').trim();}

@@ -13,7 +13,7 @@ function AccountSetup(){
   async function submit(event:FormEvent){event.preventDefault();setBusy(true);setNotice('');
     try{
       const result=mode==='signup'?await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+'/auth'}}):await supabase.auth.signInWithPassword({email:email.trim(),password});
-      if(result.error){const code=result.error.code;setNotice(code==='email_not_confirmed'?'请先点击邮箱中的验证链接，再登录':code==='invalid_credentials'?'邮箱或密码不正确':code==='user_already_exists'?'此邮箱已注册，请登录':result.error.status===429?'操作过于频繁，请稍后重试':'登录或注册失败，请检查邮箱、密码或稍后重试');return;}
+      if(result.error){const code=result.error.code;setNotice(code==='email_not_confirmed'?'请先点击邮箱中的验证链接，再登录':code==='invalid_credentials'?'邮箱或密码不正确':code==='user_already_exists'?'此邮箱已注册，请登录':code==='weak_password'?'密码强度不足，请使用未泄露的更强密码':/email.*not allowed|email.*invalid/i.test(result.error.message)?'请填写真实可接收验证邮件的邮箱，不支持示例或拼错的邮箱域名':result.error.status===429?'操作过于频繁，请稍后重试':'登录或注册失败，请检查邮箱、密码或稍后重试');return;}
       setPassword('');
       if(mode==='signup' && !result.data.session){setNotice('注册申请已提交。请查收验证邮件，确认邮箱后再登录；若已有账号，请直接登录。');return;}
       await navigate({to:'/script'});
