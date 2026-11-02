@@ -101,7 +101,7 @@ export async function generateScript(request:Request, raw:unknown) {
   let result=await callChat(endpoint,key,body,mode);
   // Single safe fallback: only when the upstream explicitly rejects response_format (no retry on 5xx/429 to avoid double billing).
   if(!result.ok && mode==='strict' && isJsonModeUnsupported(result.status,result.info)){
-    logUpstream('script_text_json_mode_fallback',{status:result.status,code:result.info.code,request_id:result.info.requestId,host:endpoint.host,model});
+    logUpstream('script_text_json_mode_fallback',{status:result.status,code:result.info.code,type:result.info.type,message:result.info.message,request_id:result.info.requestId,host:endpoint.host,model});
     mode='prompt'; attempts=2; result=await callChat(endpoint,key,body,mode);
   }
   if(!result.ok){
