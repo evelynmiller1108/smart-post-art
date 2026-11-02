@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { outputSchema, scriptInput, type ScriptInput } from './model';
+import { scriptInput, type ScriptInput } from './model';
+import { describeUpstreamError, isJsonModeUnsupported, logUpstream, parseScriptOutput, sanitize, upstreamUserMessage, type TextJsonMode, type UpstreamInfo } from './upstream.server';
 export class ScriptError extends Error { constructor(message: string, public status = 400) { super(message); } }
 export async function enforceScriptQuota(client:ReturnType<typeof serverClient>){
   const {data,error}=await client.rpc('consume_script_quota');
@@ -33,10 +34,25 @@ export async function boundedBody(request: Request) {
 }
 export function textConfig() {
   const key=process.env['TEXT_API_KEY'] || process.env['OPENAI_API_KEY'];
-  const base=process.env['TEXT_API_BASE_URL'] || 'https://api.openai.com/v1';
-  const model=process.env['TEXT_API_MODEL'] || 'gpt-4.1-mini';
+  const base=(process.env['TEXT_API_BASE_URL'] || 'https://api.openai.com/v1').trim();
+  const model=(process.env['TEXT_API_MODEL'] || 'gpt-4.1-mini').trim();
   if(/image|dall-e|flare/i.test(model)) throw new ScriptError('TEXT_API_MODEL必须是文本模型，不能使用图片模型',503);
-  return {key,base,model};
+  const rawMode=(process.env['TEXT_API_JSON_MODE'] || 'strict').trim().toLowerCase();
+  if(rawMode!=='strict' && rawMode!=='prompt') throw new ScriptError('TEXT_API_JSON_MODE只能是 strict 或 prompt',503);
+  return {key,base,model,jsonMode:rawMode as TextJsonMode};
+}
+type ChatResult={ok:true;content:string;finish:string}|{ok:false;status:number;info:UpstreamInfo};
+async function callChat(endpoint:URL,key:string,body:Record<string,unknown>,mode:TextJsonMode):Promise<ChatResult>{
+  const payload=mode==='strict'?{...body,response_format:{type:'json_object'}}:body;
+  let response:Response;
+  try{response=await fetch(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});}
+  catch(error){const timeout=error instanceof Error && (error.name==='TimeoutError'||error.name==='AbortError');return {ok:false,status:timeout?504:502,info:{code:timeout?'timeout':'network_error',type:'',message:timeout?'等待超过120秒':'无法连接文本服务',requestId:''}};}
+  const text=await response.text();
+  if(!response.ok) return {ok:false,status:response.status,info:describeUpstreamError(response.headers,text)};
+  let result:{choices?:{message?:{content?:unknown};finish_reason?:unknown}[]};
+  try{result=JSON.parse(text);}catch{return {ok:false,status:502,info:{code:'invalid_upstream_json',type:'',message:'服务商返回的不是标准JSON响应',requestId:sanitize(response.headers.get('x-request-id'),80)}};}
+  const choice=result.choices?.[0];
+  return {ok:true,content:typeof choice?.message?.content==='string'?choice.message.content:'',finish:typeof choice?.finish_reason==='string'?choice.finish_reason:''};
 }
 export function systemPrompt(input:ScriptInput, rules:string[], template: {id:string;name:string;structure:string;checks:string;materials:string}, examples:{id:string;title:string;quality_issues:string;improvements:string;template_id:string}[]) {
   return [
@@ -69,12 +85,20 @@ export async function generateScript(request:Request, raw:unknown) {
   let endpoint:URL; try {endpoint=new URL(base.replace(/\/$/,'')+'/chat/completions');} catch {throw new ScriptError('文本服务地址配置无效',503);}
   if(endpoint.protocol!=='https:') throw new ScriptError('文本服务必须使用HTTPS',503);
   await enforceScriptQuota(client);
-  const response=await fetch(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:systemPrompt(input,rules.map(r=>r.content),template,examples ?? [])},{role:'user',content:JSON.stringify(input)}],response_format:{type:'json_object'},max_tokens:6000}),signal:AbortSignal.timeout(120000)});
-  if(!response.ok) throw new ScriptError(`文本服务请求失败（${response.status}），请检查密钥、模型权限或额度`,502);
-  const result=await response.json() as {choices?:{message?:{content?:string}}[]};
-  const content=result.choices?.[0]?.message?.content;
-  if(!content) throw new ScriptError('文本模型返回空结果',502);
-  let obj:unknown; try{obj=JSON.parse(content.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}catch{throw new ScriptError('文本模型未返回规范的三部分结果，请重试',502);}
-  const output=outputSchema.safeParse(obj); if(!output.success) throw new ScriptError('脚本结果格式无效，请重试',502);
-  return {...output.data,template_id:template.id,template_name:template.name,case_ids:examples?.map(e=>e.id) ?? []};
+  const body={model,messages:[{role:'system',content:systemPrompt(input,rules.map(r=>r.content),template,examples ?? [])},{role:'user',content:JSON.stringify(input)}],max_tokens:6000};
+  let mode=jsonMode;
+  let result=await callChat(endpoint,key,body,mode);
+  // Single safe fallback: only when the upstream explicitly rejects response_format (no retry on 5xx/429 to avoid double billing).
+  if(!result.ok && mode==='strict' && isJsonModeUnsupported(result.status,result.info)){
+    logUpstream('script_text_json_mode_fallback',{status:result.status,code:result.info.code,request_id:result.info.requestId,host:endpoint.host,model});
+    mode='prompt'; result=await callChat(endpoint,key,body,mode);
+  }
+  if(!result.ok){
+    logUpstream('script_text_upstream_error',{status:result.status,code:result.info.code,type:result.info.type,message:result.info.message,request_id:result.info.requestId,host:endpoint.host,model,json_mode:mode});
+    throw new ScriptError(upstreamUserMessage(result.status,result.info,mode),result.status===429?429:result.status===504?504:502);
+  }
+  if(!result.content){logUpstream('script_text_empty',{finish:result.finish,host:endpoint.host,model,json_mode:mode});throw new ScriptError(result.finish==='content_filter'?'文本模型因内容审核未返回结果，请调整主题或资料后重试':'文本模型返回空结果，请重试',502);}
+  const output=parseScriptOutput(result.content);
+  if(!output){logUpstream('script_text_invalid_output',{finish:result.finish,length:result.content.length,host:endpoint.host,model,json_mode:mode});throw new ScriptError(result.finish==='length'?'文本模型输出被截断（达到长度上限），未保存任何内容，请缩短资料或时长后重试':'文本模型未返回规范的三部分JSON结果，未保存任何内容，请重试',502);}
+  return {...output,template_id:template.id,template_name:template.name,case_ids:examples?.map(e=>e.id) ?? []};
 }
