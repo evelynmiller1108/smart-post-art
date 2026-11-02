@@ -8,7 +8,15 @@ import type { Tables } from '@/integrations/supabase/types';
 import { accountOptions, emptySettings, loadSettings } from '@/lib/custom-accounts';
 import { blankOutput, coverCategory, estimateDuration, scriptCategories, type ScriptInput, type ScriptOutput } from '@/lib/script/model';
 import { callScript, testScriptConnection } from '@/lib/script/client';
-import { downloadDocx, extractText } from '@/lib/script/files';
+import { downloadDocx } from '@/lib/script/files';
+import { ReferenceSources } from './reference-sources';
+/** Hints only (HTML placeholder): never part of input state, the model request or saved drafts. */
+export const placeholders={
+  summary:'例：2026某AI大会，主题……，重点是AI如何进入企业办公场景；或产品发布背景、解决的痛点（不确定可留空）',
+  materials:'例：大会主论坛、展台实拍、产品操作录屏、主持人出镜、嘉宾原声（只填已有或确定可拍的素材）',
+  focus:'例：大会主题、2个最值得讲的亮点、产品实测结果、ThinkPad与大学生创新生产力的联系（关键词用逗号分隔）',
+  requirements:'例：90秒内、开头设置悬念、专业自然、减少宣传腔、品牌自然露出、不得编造现场体验',
+};
 import { fieldClass, ScriptField } from './fields';
 import { describeDbError, pickOutput, saveDraftWithVersion, validateDraft } from '@/lib/script/drafts';
 import { ScriptAccountButton, useScriptAuth } from '@/lib/script/auth';
@@ -64,8 +72,9 @@ export function ScriptWorkspace(){
         <div className="grid grid-cols-2 gap-3"><ScriptField label="账号"><select aria-label="脚本账号" className={fieldClass} value={input.account} onChange={e=>setInput(i=>({...i,account:e.target.value,category:''}))}>{options.map(a=><option key={a.id}>{a.name}</option>)}</select></ScriptField><ScriptField label="栏目"><select aria-label="脚本栏目" className={fieldClass} value={input.category} onChange={e=>patch('category',e.target.value)}><option value="">请选择栏目</option>{categories.map(c=><option key={c}>{c}</option>)}</select></ScriptField></div>
         <ScriptField label="主题 *"><input aria-label="脚本主题" className={fieldClass} maxLength={200} value={input.topic} onChange={e=>patch('topic',e.target.value)}/></ScriptField>
         <ScriptField label="视频时长 *"><div className="flex flex-wrap gap-2">{[60,90,120].map(n=><Button key={n} variant={input.duration===n?'secondary':'outline'} size="sm" onClick={()=>patch('duration',n)}>{n}秒</Button>)}<input aria-label="自定义时长（秒）" type="number" min={10} max={1800} className={`${fieldClass} max-w-28`} value={input.duration} onChange={e=>patch('duration',Number(e.target.value))}/></div></ScriptField>
-        {([['summary','简介'],['materials','现场可用素材'],['focus','重点内容 / 关键词'],['references','参考资料'],['requirements','特殊要求']] as const).map(([key,label])=><ScriptField key={key} label={label}><textarea aria-label={label} className={`${fieldClass} ${key==='references'?'min-h-32':'min-h-20'}`} value={input[key]} onChange={e=>patch(key,e.target.value)} maxLength={key==='references'?40000:key==='materials'?5000:3000}/></ScriptField>)}
-        <ScriptField label="资料文件 PDF / DOCX / TXT（单文件≤8MB）"><input aria-label="脚本资料文件" type="file" accept=".pdf,.docx,.txt" className={fieldClass} disabled={busy} onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;setBusy(true);try{const text=await extractText(f);if(input.references.length+text.length>40000)throw new Error('参考资料合计最多40000字');patch('references',`${input.references}\n${text}`.trim());setNotice(`${f.name} 已实际解析`);}catch(err){setNotice(err instanceof Error?err.message:'文件无法解析');}finally{setBusy(false);}}}/></ScriptField>
+        {([['summary','简介'],['materials','现场可用素材'],['focus','重点内容 / 关键词']] as const).map(([key,label])=><ScriptField key={key} label={label}><textarea aria-label={label} placeholder={placeholders[key]} className={`${fieldClass} min-h-20 placeholder:text-muted-foreground/60`} value={input[key]} onChange={e=>patch(key,e.target.value)} maxLength={key==='materials'?5000:3000}/></ScriptField>)}
+        <ReferenceSources value={input.references} onChange={v=>patch('references',v)} signed={signed} disabled={busy} notify={setNotice}/>
+        <ScriptField label="特殊要求"><textarea aria-label="特殊要求" placeholder={placeholders.requirements} className={`${fieldClass} min-h-20 placeholder:text-muted-foreground/60`} value={input.requirements} onChange={e=>patch('requirements',e.target.value)} maxLength={3000}/></ScriptField>
         <details className="border-y border-border py-4"><summary className="cursor-pointer text-sm font-semibold">高级设置</summary><div className="mt-4 space-y-4"><ScriptField label="叙事模板"><select className={fieldClass} value={input.template} onChange={e=>patch('template',e.target.value)}><option value="auto">智能推荐</option>{templates.map(t=><option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}</select></ScriptField>{([['hook','钩子风格',['核心发现','痛点提问','反差观察']],['voice','口播风格',['自然纪实','清晰教学','观点评论']],['exposure','品牌露出',['无','自然','重点']],['emphasis','内容侧重点',['真实体验','产品价值','行业观察','操作教学']]] as const).map(([key,label,values])=><ScriptField label={label} key={key}><select className={fieldClass} value={input[key]} onChange={e=>setInput(i=>({...i,[key]:e.target.value}))}>{values.map(v=><option key={v}>{v}</option>)}</select></ScriptField>)}</div></details>
         <Button className="w-full" disabled={busy} onClick={()=>run()}><WandSparkles/>{busy?'处理中…':'AI生成脚本'}</Button>
         {!signed && <p className="text-xs text-muted-foreground">生成与保存需登录；内部稿件不会公开。</p>}
