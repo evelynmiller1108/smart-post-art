@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
 import { accountOptions, deleteAccount, deleteCategory, emptySettings, parseSettings, saveAccount, saveCategory } from "@/lib/custom-accounts";
 import { buildPrompt } from "@/lib/prompt-builder";
 import { Route } from "@/routes/api/generate";
@@ -18,18 +18,18 @@ describe("自定义账号与分类", () => {
   });
   it("内置账号与内置分类不可删除", () => {
     expect(() => deleteAccount(emptySettings(), "pc-tanjie")).toThrow();
-    const pcId = accountOptions(emptySettings())[0]!.id;
+    const pcId = "pc-tanjie";
     expect(() => deleteCategory(emptySettings(), pcId, "AI探展")).toThrow("内置分类不可删除");
   });
   it("分类按账号隔离", () => {
-    const pcId = accountOptions(emptySettings())[0]!.id;
+    const pcId = "pc-tanjie";
     let s = saveAccount(emptySettings(), acc);
     s = saveCategory(s, pcId, "AI访谈");
     s = saveCategory(s, acc.id, "日常");
     const o = accountOptions(s);
-    expect(o[0]!.categories).toContain("AI访谈");
-    expect(o[1]!.categories).toEqual(["AI资讯", "AI产品", "AI工具"]);
-    expect(o[2]!.categories).toEqual(["日常"]);
+    expect(o[0]?.categories).toContain("AI访谈");
+    expect(o[1]?.categories).toEqual(["AI资讯", "AI产品", "AI工具"]);
+    expect(o[2]?.categories).toEqual(["日常"]);
     expect(() => saveCategory(s, pcId, "AI探展")).toThrow("该账号下已有同名分类");
     expect(accountOptions(deleteAccount(s, acc.id)).length).toBe(2);
   });
@@ -43,7 +43,10 @@ describe("自定义账号与分类", () => {
     expect(p).toContain("未接入专属Skill");
     expect(p).toContain("绿色清新");
     const pc = buildPrompt({ account: "PC圈AI探姐", category: "AI探展", title: "标题", keywords: "a", style: "auto" });
-    expect(p).not.toContain(pc.split("\n").find(l => l.startsWith("视觉规范"))!);
+    const rule = pc.split("\n").find(l => l.startsWith("视觉规范"));
+    expect(rule).toBeDefined();
+    if (!rule) throw new Error("内置视觉规范缺失");
+    expect(p).not.toContain(rule);
   });
 });
 
@@ -52,9 +55,11 @@ describe("生成接口兼容自定义账号", () => {
   let handler: Handler;
   const post = (body: unknown) => handler({ request: new Request("http://x/api/generate", { method: "POST", body: JSON.stringify(body) }) });
   beforeAll(() => {
-    process.env["IMAGE_API_KEY"] = "k"; process.env["IMAGE_API_BASE_URL"] = "http://127.0.0.1:9/v1";
-    handler = (Route.options as { server: { handlers: { POST: Handler } } }).server.handlers.POST;
+    vi.stubEnv("IMAGE_API_KEY", "test-key"); vi.stubEnv("IMAGE_API_BASE_URL", "http://127.0.0.1:9/v1");
+    handler = (Route.options as unknown as { server: { handlers: { POST: Handler } } }).server.handlers.POST;
   });
+  afterEach(() => vi.unstubAllGlobals());
+  afterAll(() => vi.unstubAllEnvs());
   const base = { title: "t", keywords: "a", style: "auto" };
   it("未知账号无自定义标记仍拒绝", async () => {
     expect((await post({ ...base, account: "我的号", category: "日常" })).status).toBe(400);
@@ -67,5 +72,22 @@ describe("生成接口兼容自定义账号", () => {
   });
   it("内置账号的用户新增分类可生成", async () => {
     expect((await post({ ...base, account: "AI前沿实验室", category: "AI访谈", customCategory: true })).status).toBe(502);
+  });
+  it("自定义账号真实请求使用其分类、风格和通用规则，响应不外漏规则", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: [{ b64_json: "test-image" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await post({ ...base, account: "我的号", category: "日常", customAccount: { styleDescription: "绿色清新" } });
+    expect(response.status).toBe(200);
+    const sent = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body ?? "{}");
+    expect(sent.prompt).toContain("账号「我的号」");
+    expect(sent.prompt).toContain("栏目：日常");
+    expect(sent.prompt).toContain("未接入专属Skill");
+    expect(sent.prompt).toContain("绿色清新");
+    for (const name of ["PC圈AI探姐", "AI前沿实验室"]) {
+      const builtin = buildPrompt({ ...base, account: name, category: "AI资讯", style: "auto" }).split("\n").find(l => l.startsWith("视觉规范"));
+      if (!builtin) throw new Error("内置视觉规范缺失");
+      expect(sent.prompt).not.toContain(builtin);
+    }
+    expect(await response.json()).toEqual({ image: "data:image/png;base64,test-image", size: "1024x1536", usedReferences: false });
   });
 });
