@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BackgroundRouteImport } from './routes/background'
 import { Route as FlowchartRouteImport } from './routes/flowchart'
+import { Route as ScriptRouteImport } from './routes/script'
 import { Route as ApiBackgroundRouteImport } from './routes/api/background'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
@@ -31,6 +32,11 @@ const BackgroundRoute = BackgroundRouteImport.update({
 const FlowchartRoute = FlowchartRouteImport.update({
   id: '/flowchart',
   path: '/flowchart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScriptRoute = ScriptRouteImport.update({
+  id: '/script',
+  path: '/script',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBackgroundRoute = ApiBackgroundRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/background'
     | '/flowchart'
+    | '/script'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/background'
     | '/flowchart'
+    | '/script'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/background'
     | '/flowchart'
+    | '/script'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BackgroundRoute: typeof BackgroundRoute
   FlowchartRoute: typeof FlowchartRoute
+  ScriptRoute: typeof ScriptRoute
   ApiBackgroundRoute: typeof ApiBackgroundRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/flowchart'
       fullPath: '/flowchart'
       preLoaderRoute: typeof FlowchartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/script': {
+      id: '/script'
+      path: '/script'
+      fullPath: '/script'
+      preLoaderRoute: typeof ScriptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/background': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BackgroundRoute: BackgroundRoute,
   FlowchartRoute: FlowchartRoute,
+  ScriptRoute: ScriptRoute,
   ApiBackgroundRoute: ApiBackgroundRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
