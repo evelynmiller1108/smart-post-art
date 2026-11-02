@@ -8,7 +8,7 @@ import { BG_TYPES, DEFAULT_VIDEO, clampVideo, heightFor169, type BgType, type Vi
 import { composeBackground, composePreview } from "@/lib/background/compose";
 
 export const Route = createFileRoute("/background")({
-  head: () => moduleHead('AI背景图生成器', '上传官方主KV，生成1080×1920微信视频号承载背景图，并用16:9视频覆盖模拟检查安全区。'),
+  head: () => moduleHead('AI背景图生成器', '上传1至5张官方KV，生成1080×1920连续品牌背景；对照真实发布页与视频静帧人工核验遮挡。'),
   component: BackgroundPage,
 });
 
@@ -44,12 +44,35 @@ function BackgroundPage() {
   const [uploadError, setUploadError] = useState("");
   const [result, setResult] = useState<{ image: string; mode: string; srcW: number; srcH: number } | null>(null);
   const [preview, setPreview] = useState("");
+  const [reviewFiles, setReviewFiles] = useState<{ screenshot: Upload[]; frame: Upload[] }>({ screenshot: [], frame: [] });
+  const [topVerified, setTopVerified] = useState(false);
+  const reviewBusy = useRef(false);
+
+  async function addReview(key: "screenshot" | "frame", list: FileList) {
+    if (reviewBusy.current) { setUploadError("质检图片正在读取，请稍后再添加"); return; }
+    reviewBusy.current = true;
+    setUploadError("");
+    try {
+      if (list.length !== 1) throw new Error("每类质检参考最多1张，请选择一张图片");
+      const f = list[0];
+      if (!f) return;
+      const size = validateImage(new Uint8Array(await f.arrayBuffer()), f.type);
+      if (key === "frame" && Math.abs(size.width / size.height - 16 / 9) / (16 / 9) > 0.04) throw new Error("视频静帧应为横向16:9，请重新选择");
+      const item = { id: crypto.randomUUID(), name: f.name, dataUrl: await readFile(f), bytes: f.size };
+      setReviewFiles((current) => ({ ...current, [key]: [item] }));
+      setTopVerified(false);
+    } catch (e) { setUploadError((e as Error).message); }
+    finally { reviewBusy.current = false; }
+  }
 
   useEffect(() => { fetch("/api/config").then((r) => r.json()).then(setConfig).catch(() => setConfig(null)); }, []);
   useEffect(() => {
     if (!result) { setPreview(""); return; }
-    composePreview(result.image, video, guides).then(setPreview).catch((e) => setError((e as Error).message));
-  }, [result, video, guides]);
+    let cancelled = false;
+    setPreview("");
+    composePreview(result.image, video, guides, reviewFiles.frame[0]?.dataUrl).then((src) => { if (!cancelled) setPreview(src); }).catch((e) => { if (!cancelled) setError((e as Error).message); });
+    return () => { cancelled = true; };
+  }, [result, video, guides, reviewFiles.frame]);
 
   async function add(key: Key, list: FileList | File[]) {
     setUploadError("");
@@ -74,6 +97,7 @@ function BackgroundPage() {
   }
 
   function setVid(k: keyof VideoBox, val: number) {
+    setTopVerified(false);
     setVideo((v) => {
       const next = { ...v, [k]: val };
       if (lock169 && k === "w") next.h = heightFor169(val);
@@ -90,7 +114,7 @@ function BackgroundPage() {
     setLoading(true);
     try {
       const pick = (x: Upload) => ({ dataUrl: x.dataUrl, name: x.name });
-      const body = JSON.stringify({ type, name, slogan, date, place, extra, video, kvs: files.kvs.map(pick), logos: files.logos.map(pick), assets: files.assets.map(pick) });
+      const body = JSON.stringify({ type, name, slogan, date, place, extra, video, review: { screenshotProvided: reviewFiles.screenshot.length > 0, topVerified }, kvs: files.kvs.map(pick), logos: files.logos.map(pick), assets: files.assets.map(pick) });
       if (new Blob([body]).size > MAX_REQUEST_BYTES) throw new Error("请求过大，请压缩图片或减少数量后重试");
       const res = await fetch("/api/background", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -134,6 +158,15 @@ function BackgroundPage() {
             </div>
             <Drop label={UPLOAD_LABELS.logos} hint="选填，最多4张，原样使用" multiple max={UPLOAD_LIMITS.logos} items={files.logos} onAdd={(f) => add("logos", f)} onRemove={(id) => remove("logos", id)} />
             <Drop label={UPLOAD_LABELS.assets} hint="选填，最多4张" multiple max={UPLOAD_LIMITS.assets} items={files.assets} onAdd={(f) => add("assets", f)} onRemove={(id) => remove("assets", id)} />
+            <div className="grid gap-4 border-t border-border pt-4">
+              <h3 className="text-sm font-bold">发布遮挡人工核验（选填）</h3>
+              <Drop label="真实发布页截图" hint="最多1张，仅用于本页对照" max={1} items={reviewFiles.screenshot} onAdd={(f) => addReview("screenshot", f)} onRemove={() => { setReviewFiles((v) => ({ ...v, screenshot: [] })); setTopVerified(false); }} />
+              <Drop label="16:9视频静帧" hint="最多1张，仅叠加在质检预览" max={1} items={reviewFiles.frame} onAdd={(f) => addReview("frame", f)} onRemove={() => { setReviewFiles((v) => ({ ...v, frame: [] })); setTopVerified(false); }} />
+              <p className="text-xs text-muted-foreground">请核对秒数、耳机、地点标签、简介、互动图标与视频本体。无法自动识别UI；上传截图不会自动校准坐标，也不代表安全。质检图片只留在本页，不发给图片模型。</p>
+              <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" disabled={!reviewFiles.screenshot.length} checked={topVerified} onChange={(e) => setTopVerified(e.target.checked)} />我已对照真实发布页，确认顶部有足够空位显示日期地点，且不被视频及平台UI遮挡</label>
+              <p role="status" className="text-xs text-muted-foreground">{topVerified ? "日期地点仅允许放已确认的顶部空位；放不下仍省略，不移到底部。" : "未确认顶部安全空位：生成时省略日期地点，即使已填写。"}</p>
+              <p className="text-xs text-muted-foreground">内置规则依据已核对的v1.2核心规范实现；未取得完整原始ZIP，附带参考图及模板尚未完整导入。</p>
+            </div>
             {uploadError && <p role="alert" className="text-xs font-semibold text-destructive">{uploadError}</p>}
             <L label="额外修改要求"><textarea className={`${field} min-h-20`} value={extra} onChange={(e) => setExtra(e.target.value)} maxLength={400} placeholder="选填，例如：底部光效再弱一些" /></L>
             <details className="rounded-xl border border-border p-4">
@@ -147,7 +180,7 @@ function BackgroundPage() {
               </div>
               <div className="mt-3 flex flex-wrap gap-4 text-xs">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={lock169} onChange={(e) => { setLock169(e.target.checked); if (e.target.checked) setVid("w", video.w); }} />锁定 16:9</label>
-                <button type="button" className="font-semibold text-primary" onClick={() => setVideo(DEFAULT_VIDEO)}>恢复默认（y704–1312）</button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setVideo(DEFAULT_VIDEO); setTopVerified(false); }}>恢复默认（y704–1312）</Button>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">若有真实视频覆盖截图，请按实际遮挡框填写。</p>
             </details>
@@ -171,15 +204,17 @@ function BackgroundPage() {
             {tab === "preview" && (
               <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />显示安全区参考线</label>
-                <p>黑色块为模拟的 16:9 视频位置，不等于微信固定尺寸。请人工检查：顶部Logo/标题、底部主体轮廓不被遮挡，日期地点在橙线以上。本工具不做自动遮挡识别。</p>
+                <p>视频本体与参考线只在此质检图中显示，不进入最终PNG；25%/55%/20%是信息管理参考，不是背景硬分割。默认黑块不等于微信固定尺寸，请按真实截图手动调节。</p>
+                <p>需同时对照真实发布页的秒数、耳机、地点标签、简介及互动图标；视频框内无文字不代表发布安全。请人工检查上下视觉连续、无硬切或假舞台，以及中文与主体轮廓。</p>
+                {reviewFiles.screenshot[0] && <figure className="mt-2"><figcaption className="mb-2 font-semibold">真实发布页截图 · 人工对照</figcaption><img src={reviewFiles.screenshot[0].dataUrl} alt="真实发布页截图质检参考" className="mx-auto max-h-96 max-w-full object-contain" /></figure>}
               </div>
             )}
             {result && (
               <>
                 <p className="mt-3 text-xs text-muted-foreground">原图 {result.srcW}×{result.srcH}，已{result.mode === "cover" ? "等比铺满（轻微裁边）" : "等比缩放并模糊补边（不裁切）"}为 1080×1920。</p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button className="rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground" onClick={() => save(result.image, "1080x1920")}>下载 1080×1920 PNG</button>
-                  <button className="rounded-xl border py-2.5 text-sm font-bold disabled:opacity-50" disabled={!preview} onClick={() => save(preview, "视频覆盖预览")}>下载预览</button>
+                  <Button className="h-auto whitespace-normal py-2.5 text-sm font-bold" onClick={() => save(result.image, "1080x1920")}>下载 1080×1920 PNG</Button>
+                  <Button variant="outline" className="h-auto py-2.5 text-sm font-bold" disabled={!preview} onClick={() => save(preview, "视频覆盖预览")}>下载预览</Button>
                 </div>
               </>
             )}
