@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeDbError, pickOutput, validateDraft } from '@/lib/script/drafts';
-const input = { account: 'PC圈AI探姐', category: 'AI展会', topic: '主题', duration: 90, summary: '', materials: '', focus: '', references: '', requirements: '', template: 'auto', hook: '', voice: '', exposure: '', emphasis: '', current: '', selection: '', revision: '' };
+const input = { account: 'PC圈AI探姐', category: 'AI展会', topic: '主题', duration: 90, summary: '', materials: '', focus: '', references: '', requirements: '', template: 'auto', hook: '核心发现', voice: '自然纪实', exposure: '自然', emphasis: '真实体验', current: '', selection: '', revision: '' } as const;
 const out = { basic_info: 'a', narration: 'b', quality_check: 'c' };
 describe('草稿保存', () => {
   it('只保存三个输出字段，去掉生成结果的模板名与案例', () => {
