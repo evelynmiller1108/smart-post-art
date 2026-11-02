@@ -23,10 +23,10 @@ export function ScriptWorkspace(){
   const editor=useRef<HTMLTextAreaElement>(null);
   const patch=<K extends keyof ScriptInput>(key:K,value:ScriptInput[K])=>setInput(i=>({...i,[key]:value}));
   useEffect(()=>{setSettings(loadSettings());fetch('/api/script').then(r=>r.json()).then(j=>setConfigured(j.configured)).catch(()=>setConfigured(false));
-    supabase.from('script_templates').select('*').order('id').then(({data,error})=>{if(error)setNotice('模板读取失败：'+error.message);else setTemplates(data ?? []);});
+    supabase.from('script_templates').select('*').order('id').then(({data,error})=>{if(error)setNotice('模板读取失败，请稍后重试');else setTemplates(data ?? []);});
     if(signed)void refreshDrafts().catch(()=>setNotice('草稿读取失败，请检查登录状态'));
   },[]);
-  async function refreshDrafts(){ const {data,error}=await supabase.from('script_drafts').select('*').order('updated_at',{ascending:false}).limit(15); if(error)throw new Error(error.message);setDrafts(data ?? []); }
+  async function refreshDrafts(){ const {data,error}=await supabase.from('script_drafts').select('*').order('updated_at',{ascending:false}).limit(15); if(error)throw new Error('读取失败，请检查登录状态或稍后重试');setDrafts(data ?? []); }
   async function run(revise=false){
     setNotice(''); if(!input.topic.trim() || !input.category || !Number.isFinite(input.duration) || input.duration<10){setNotice('请填写主题、栏目和有效时长');return;}
     if(!signed){setNotice('请先登录；稿件与知识库不开放匿名访问');return;}
@@ -42,12 +42,12 @@ export function ScriptWorkspace(){
     if(!signed){setNotice('保存草稿需要登录');return;} if(!input.topic.trim()){setNotice('请填写主题');return;} setBusy(true);
     try{const record={title:input.topic,account:input.account,category:input.category,duration:input.duration,input:{...input},...output,template_id:templateId,updated_at:new Date().toISOString()};
       const result=draftId?await supabase.from('script_drafts').update(record).eq('id',draftId).select().single():await supabase.from('script_drafts').insert(record).select().single();
-      if(result.error || !result.data)throw new Error(result.error?.message || '保存失败');
-      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本失败：'+v.error.message);
+      if(result.error || !result.data)throw new Error('保存失败，请检查登录状态或稍后重试');
+      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本保存失败，请稍后重试');
       await refreshDrafts();setNotice('草稿与新版本已保存');await loadVersions(result.data.id);
     }catch(e){setNotice(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}
   }
-  async function loadVersions(id:string){const {data,error}=await supabase.from('script_versions').select('*').eq('draft_id',id).order('created_at',{ascending:false});if(error)throw new Error(error.message);setVersions(data ?? []);}
+  async function loadVersions(id:string){const {data,error}=await supabase.from('script_versions').select('*').eq('draft_id',id).order('created_at',{ascending:false});if(error)throw new Error('读取失败，请检查登录状态或稍后重试');setVersions(data ?? []);}
   function open(d:Tables<'script_drafts'>){setDraftId(d.id);setInput({...initial,...(typeof d.input==='object' && d.input && !Array.isArray(d.input)?d.input:{}),account:d.account,category:d.category,topic:d.title,duration:d.duration} as ScriptInput);setOutput({basic_info:d.basic_info,narration:d.narration,quality_check:d.quality_check});setTemplateId(d.template_id);setSelection(null);void loadVersions(d.id).catch(e=>setNotice(e.message));}
   const options=accountOptions(settings);const chosen=options.find(a=>a.name===input.account);const categories=chosen?scriptCategories(chosen):[];
   const whole=['脚本基本信息\n'+output.basic_info,'完整口播稿\n'+output.narration,'脚本质量检查\n'+output.quality_check];
