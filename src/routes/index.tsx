@@ -5,6 +5,7 @@ import { accountOptions, emptySettings, loadSettings, storeSettings, type Accoun
 import { AccountForm, AccountManagePanel, type ManagerMode } from "@/components/account-manager";
 import { SiteHeader } from "@/components/site-header";
 import { moduleHead } from "@/lib/site";
+import { Button } from "@/components/ui/button";
 import { parseKeywords, type StylePref } from "@/lib/keywords";
 import { composeCover } from "@/lib/compose-cover";
 
@@ -227,8 +228,8 @@ function Index() {
                   </select>
                 </SelectWrap>
                 <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs font-semibold text-primary">
-                  <button type="button" onClick={() => { setManage(false); setMode({ kind: "account" }); }}>+ 新增账号</button>
-                  <button type="button" onClick={() => { setMode(null); setManage((m) => !m); }}>管理账号与分类</button>
+                  <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => { setManage(false); setMode({ kind: "account" }); }}>+ 新增账号</Button>
+                  <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => { setMode(null); setManage((m) => !m); }}>管理账号与分类</Button>
                 </div>
               </Field>
               <Field label="分类" required error={errors["category"]}>
@@ -239,7 +240,7 @@ function Index() {
                   </select>
                 </SelectWrap>
                 <div className="mt-1.5 text-xs font-semibold text-primary">
-                  <button type="button" disabled={!option} className="disabled:text-muted-foreground" onClick={() => { setManage(false); setMode({ kind: "category" }); }}>+ 新增分类</button>
+                  <Button type="button" variant="link" size="sm" disabled={!option} className="h-auto p-0 text-xs disabled:text-muted-foreground" onClick={() => { setManage(false); setMode({ kind: "category" }); }}>+ 新增分类</Button>
                 </div>
               </Field>
             </div>
