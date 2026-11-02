@@ -62,8 +62,8 @@ export function AccountManagePanel({ settings, account, category, onChange, onSe
         {a.presetCategories.map(c => <span key={c} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"><Lock size={10} />{c}</span>)}
         {(settings.categories[a.id] ?? []).map(c => <span key={c} className="inline-flex items-center gap-0.5 rounded-full border border-primary/30 bg-accent px-2 py-0.5 text-xs">
           {c}
-          <button type="button" aria-label={`修改分类${c}`} className="p-0.5" onClick={() => onEdit({ kind: 'category', edit: c }, a.name)}><Pencil size={11} /></button>
-          <button type="button" aria-label={`删除分类${c}`} className="p-0.5" onClick={() => { if (window.confirm(`确定删除「${a.name}」的分类「${c}」？`)) { onChange(deleteCategory(settings, a.id, c)); if (account === a.name && category === c) onSelect(account, ''); } }}><Trash2 size={11} /></button>
+          <Button type="button" variant="ghost" size="icon" aria-label={`修改分类${c}`} title={`修改分类${c}`} className="size-5 p-0.5" onClick={() => onEdit({ kind: 'category', edit: c }, a.name)}><Pencil size={11} /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label={`删除分类${c}`} title={`删除分类${c}`} className="size-5 p-0.5" onClick={() => { if (window.confirm(`确定删除「${a.name}」的分类「${c}」？`)) { onChange(deleteCategory(settings, a.id, c)); if (account === a.name && category === c) onSelect(account, ''); } }}><Trash2 size={11} /></Button>
         </span>)}
         {a.categories.length === 0 && <span className="text-xs text-muted-foreground">暂无分类</span>}
       </div>

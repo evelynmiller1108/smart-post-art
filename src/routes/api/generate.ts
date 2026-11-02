@@ -24,11 +24,13 @@ function err(message: string, status = 400) {
 
 function dataUrlToBlob(d: string): Blob {
   const m = d.match(/^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/);
-  if (!m) throw new Error("参考图格式无效");
-  const bin = atob(m[3]!);
+  const mime = m?.[1];
+  const encoded = m?.[3];
+  if (!mime || !encoded) throw new Error("参考图格式无效");
+  const bin = atob(encoded);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: m[1]! });
+  return new Blob([arr], { type: mime });
 }
 
 async function readError(res: Response) {
@@ -53,7 +55,9 @@ export const Route = createFileRoute("/api/generate")({
 
         let b: Body;
         try {
-          b = await request.json();
+          const raw: unknown = await request.json();
+          if (!raw || typeof raw !== "object" || Array.isArray(raw)) return err("请求格式错误");
+          b = raw as Body;
         } catch {
           return err("请求格式错误");
         }
@@ -62,7 +66,8 @@ export const Route = createFileRoute("/api/generate")({
           b.account = validName(b.account);
           b.category = validName(b.category);
           if (b.customAccount) {
-            if (BRANDS.some((x) => x.name === b.account)) return err("自定义账号不能与内置账号同名");
+            if (typeof b.customAccount !== "object" || Array.isArray(b.customAccount)) return err("自定义账号格式无效");
+            if (BRANDS.some((x) => x.name.toLowerCase() === b.account.toLowerCase())) return err("自定义账号不能与内置账号同名");
             customAccount = { styleDescription: validStyle(b.customAccount.styleDescription) };
           }
         } catch (e) {
@@ -73,9 +78,11 @@ export const Route = createFileRoute("/api/generate")({
           if (!brand) return err("请选择有效账号");
           if (!brand.categories.includes(b.category) && b.customCategory !== true) return err("分类与账号不匹配");
         }
-        if (!b.title?.trim()) return err("请填写封面标题");
-        if (parseKeywords(b.keywords || "").length === 0) return err("请填写关键词");
+        if (typeof b.title !== "string" || !b.title.trim()) return err("请填写封面标题");
+        if (typeof b.keywords !== "string" || parseKeywords(b.keywords).length === 0) return err("请填写关键词");
         if (!["auto", "strict", "creative"].includes(b.style)) return err("风格偏好无效");
+        if (b.extra !== undefined && typeof b.extra !== "string") return err("额外要求格式无效");
+        if (b.images !== undefined && (!Array.isArray(b.images) || b.images.some((img) => !img || typeof img !== "object" || typeof img.kind !== "string" || typeof img.dataUrl !== "string" || typeof img.name !== "string"))) return err("参考图格式无效");
 
         const images = (b.images || []).slice(0, MAX_REFS);
         const useEdits = supportsEdits && images.length > 0;
