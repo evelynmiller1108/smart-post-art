@@ -9,12 +9,13 @@ import { blankOutput, coverCategory, estimateDuration, scriptCategories, type Sc
 import { callScript } from '@/lib/script/client';
 import { downloadDocx, extractText } from '@/lib/script/files';
 import { fieldClass, ScriptField } from './fields';
+import { ScriptAccountButton, useScriptAuth } from '@/lib/script/auth';
 const initial:ScriptInput={account:'PC圈AI探姐',category:'AI展会',topic:'',duration:90,summary:'',materials:'',focus:'',references:'',requirements:'',template:'auto',hook:'核心发现',voice:'自然纪实',exposure:'自然',emphasis:'真实体验',current:'',selection:'',revision:''};
 export function ScriptWorkspace(){
   const navigate=useNavigate();
   const [input,setInput]=useState(initial); const [settings,setSettings]=useState(emptySettings);
   const [output,setOutput]=useState<ScriptOutput>(blankOutput); const [tab,setTab]=useState<keyof ScriptOutput>('basic_info');
-  const [busy,setBusy]=useState(false); const [notice,setNotice]=useState(''); const [signed,setSigned]=useState(false);
+  const [busy,setBusy]=useState(false); const [notice,setNotice]=useState(''); const {userId}=useScriptAuth();const signed=!!userId;
   const [configured,setConfigured]=useState<boolean|null>(null); const [templates,setTemplates]=useState<Tables<'script_templates'>[]>([]);
   const [drafts,setDrafts]=useState<Tables<'script_drafts'>[]>([]);const [draftId,setDraftId]=useState('');
   const [versions,setVersions]=useState<Tables<'script_versions'>[]>([]);const [templateId,setTemplateId]=useState('');
@@ -22,10 +23,10 @@ export function ScriptWorkspace(){
   const editor=useRef<HTMLTextAreaElement>(null);
   const patch=<K extends keyof ScriptInput>(key:K,value:ScriptInput[K])=>setInput(i=>({...i,[key]:value}));
   useEffect(()=>{setSettings(loadSettings());fetch('/api/script').then(r=>r.json()).then(j=>setConfigured(j.configured)).catch(()=>setConfigured(false));
-    supabase.from('script_templates').select('*').order('id').then(({data,error})=>{if(error)setNotice('模板读取失败：'+error.message);else setTemplates(data ?? []);});
-    supabase.auth.getUser().then(({data})=>{setSigned(!!data.user);if(data.user) void refreshDrafts();});
+    supabase.from('script_templates').select('*').order('id').then(({data,error})=>{if(error)setNotice('模板读取失败，请稍后重试');else setTemplates(data ?? []);});
+    if(signed)void refreshDrafts().catch(()=>setNotice('草稿读取失败，请检查登录状态'));
   },[]);
-  async function refreshDrafts(){ const {data,error}=await supabase.from('script_drafts').select('*').order('updated_at',{ascending:false}).limit(15); if(error)throw new Error(error.message);setDrafts(data ?? []); }
+  async function refreshDrafts(){ const {data,error}=await supabase.from('script_drafts').select('*').order('updated_at',{ascending:false}).limit(15); if(error)throw new Error('读取失败，请检查登录状态或稍后重试');setDrafts(data ?? []); }
   async function run(revise=false){
     setNotice(''); if(!input.topic.trim() || !input.category || !Number.isFinite(input.duration) || input.duration<10){setNotice('请填写主题、栏目和有效时长');return;}
     if(!signed){setNotice('请先登录；稿件与知识库不开放匿名访问');return;}
@@ -39,20 +40,20 @@ export function ScriptWorkspace(){
   }
   async function save(){
     if(!signed){setNotice('保存草稿需要登录');return;} if(!input.topic.trim()){setNotice('请填写主题');return;} setBusy(true);
-    try{const record={title:input.topic,account:input.account,category:input.category,duration:input.duration,input:{...input},...output,template_id:templateId,updated_at:new Date().toISOString()};
+    try{if(!userId)throw new Error('请重新登录');const record={owner_id:userId,title:input.topic,account:input.account,category:input.category,duration:input.duration,input:{...input},...output,template_id:templateId,updated_at:new Date().toISOString()};
       const result=draftId?await supabase.from('script_drafts').update(record).eq('id',draftId).select().single():await supabase.from('script_drafts').insert(record).select().single();
-      if(result.error || !result.data)throw new Error(result.error?.message || '保存失败');
-      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本失败：'+v.error.message);
+      if(result.error || !result.data)throw new Error('保存失败，请检查登录状态或稍后重试');
+      setDraftId(result.data.id);const v=await supabase.from('script_versions').insert({owner_id:userId,draft_id:result.data.id,...output});if(v.error)throw new Error('草稿已保存，但版本保存失败，请稍后重试');
       await refreshDrafts();setNotice('草稿与新版本已保存');await loadVersions(result.data.id);
     }catch(e){setNotice(e instanceof Error?e.message:'保存失败');}finally{setBusy(false);}
   }
-  async function loadVersions(id:string){const {data,error}=await supabase.from('script_versions').select('*').eq('draft_id',id).order('created_at',{ascending:false});if(error)throw new Error(error.message);setVersions(data ?? []);}
+  async function loadVersions(id:string){const {data,error}=await supabase.from('script_versions').select('*').eq('draft_id',id).order('created_at',{ascending:false});if(error)throw new Error('读取失败，请检查登录状态或稍后重试');setVersions(data ?? []);}
   function open(d:Tables<'script_drafts'>){setDraftId(d.id);setInput({...initial,...(typeof d.input==='object' && d.input && !Array.isArray(d.input)?d.input:{}),account:d.account,category:d.category,topic:d.title,duration:d.duration} as ScriptInput);setOutput({basic_info:d.basic_info,narration:d.narration,quality_check:d.quality_check});setTemplateId(d.template_id);setSelection(null);void loadVersions(d.id).catch(e=>setNotice(e.message));}
   const options=accountOptions(settings);const chosen=options.find(a=>a.name===input.account);const categories=chosen?scriptCategories(chosen):[];
   const whole=['脚本基本信息\n'+output.basic_info,'完整口播稿\n'+output.narration,'脚本质量检查\n'+output.quality_check];
   function handoff(){const data={account:input.account,category:coverCategory(input.account,input.category),title:input.topic.slice(0,40),keywords:input.focus || input.topic};try{sessionStorage.setItem('smart-post-art:script-cover',JSON.stringify(data));navigate({to:'/'});}catch{setNotice('浏览器无法暂存封面信息');}}
   return <>
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-black">AI脚本生成</h2><p className="mt-1 text-sm text-muted-foreground">{signed?'私人创作空间':'尚未登录 · 草稿与私密知识库已锁定'}</p></div><div className="flex gap-2"><Button asChild variant="outline"><Link to="/script-library"><BookOpen/>脚本知识库</Link></Button><Button asChild variant="outline"><Link to="/auth">{signed?'账号':'登录'}</Link></Button></div></div>
+    <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-black">AI脚本生成</h2><p className="mt-1 text-sm text-muted-foreground">{signed?'私人创作空间':'尚未登录 · 草稿与私密知识库已锁定'}</p></div><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/script-library"><BookOpen/>脚本知识库</Link></Button><ScriptAccountButton/></div></div>
     {configured===false && <div role="status" className="mb-5 border-l-4 border-warning-foreground bg-warning px-4 py-3 text-sm text-warning-foreground">需配置文本模型：TEXT_API_KEY / TEXT_API_BASE_URL / TEXT_API_MODEL（也支持 OPENAI_API_KEY）。当前不会调用图片模型或模拟成功。</div>}
     <div className="grid gap-8 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
       <section className="min-w-0 space-y-5">

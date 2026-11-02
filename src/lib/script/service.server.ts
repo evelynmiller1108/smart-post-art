@@ -2,6 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { outputSchema, scriptInput, type ScriptInput } from './model';
 export class ScriptError extends Error { constructor(message: string, public status = 400) { super(message); } }
+export async function enforceScriptQuota(client:ReturnType<typeof serverClient>){
+  const {data,error}=await client.rpc('consume_script_quota');
+  if(error)throw new ScriptError('请求额度校验失败，请稍后重试',503);
+  if(!data || typeof data!=='object' || Array.isArray(data) || typeof data['allowed']!=='boolean')throw new ScriptError('请求额度校验失败，请稍后重试',503);
+  if(!data['allowed'])throw new ScriptError(`每用户每小时最多20次生成或AI修改，请在${Math.max(1,Math.ceil(Number(data['retry_after'] || 3600)/60))}分钟后重试`,429);
+}
 export function serverClient(token?: string) {
   const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
   if (!url || !key) throw new ScriptError('登录服务尚未配置',503);
@@ -62,6 +68,7 @@ export async function generateScript(request:Request, raw:unknown) {
   const {data:examples}=await client.from('script_knowledge').select('id,title,template_id,quality_issues,improvements').eq('owner_id',userId).eq('reference_status','优选').eq('template_id',template.id).limit(3);
   let endpoint:URL; try {endpoint=new URL(base.replace(/\/$/,'')+'/chat/completions');} catch {throw new ScriptError('文本服务地址配置无效',503);}
   if(endpoint.protocol!=='https:') throw new ScriptError('文本服务必须使用HTTPS',503);
+  await enforceScriptQuota(client);
   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:systemPrompt(input,rules.map(r=>r.content),template,examples ?? [])},{role:'user',content:JSON.stringify(input)}],response_format:{type:'json_object'},max_tokens:6000}),signal:AbortSignal.timeout(120000)});
   if(!response.ok) throw new ScriptError(`文本服务请求失败（${response.status}），请检查密钥、模型权限或额度`,502);
   const result=await response.json() as {choices?:{message?:{content?:string}}[]};
