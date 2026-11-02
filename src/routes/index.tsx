@@ -58,7 +58,23 @@ function Index() {
   const [apiError, setApiError] = useState("");
   const [result, setResult] = useState<{ image: string; size: string; usedReferences: boolean } | null>(null);
 
-  useEffect(() => { setSettings(loadSettings()); }, []);
+  useEffect(() => {
+    const loaded = loadSettings(); setSettings(loaded);
+    try {
+      const raw = sessionStorage.getItem('smart-post-art:script-cover');
+      if (!raw) return;
+      sessionStorage.removeItem('smart-post-art:script-cover');
+      const data: unknown = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return;
+      const item = data as Record<string, unknown>;
+      const selected = accountOptions(loaded).find(a => a.name === item['account']);
+      if (!selected) return;
+      setAccount(selected.name);
+      setCategory(typeof item['category'] === 'string' && selected.categories.includes(item['category']) ? item['category'] : '');
+      if (typeof item['title'] === 'string') setTitle(item['title'].slice(0, 40));
+      if (typeof item['keywords'] === 'string') setKeywords(item['keywords'].slice(0, 1000));
+    } catch { /* 无效跨页数据不影响封面 */ }
+  }, []);
   function updateSettings(next: AccountSettings) {
     setSettings(next);
     setStoreError(storeSettings(next) ? "" : "浏览器存储不可用，本次修改刷新后不会保留");

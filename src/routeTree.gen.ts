@@ -10,16 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BackgroundRouteImport } from './routes/background'
 import { Route as FlowchartRouteImport } from './routes/flowchart'
+import { Route as ScriptRouteImport } from './routes/script'
+import { Route as ScriptLibraryRouteImport } from './routes/script-library'
 import { Route as ApiBackgroundRouteImport } from './routes/api/background'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
+import { Route as ApiScriptRouteImport } from './routes/api/script'
 import { Route as ApiPublicFlowchartImageRouteImport } from './routes/api/public/flowchart-image'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BackgroundRoute = BackgroundRouteImport.update({
@@ -30,6 +39,16 @@ const BackgroundRoute = BackgroundRouteImport.update({
 const FlowchartRoute = FlowchartRouteImport.update({
   id: '/flowchart',
   path: '/flowchart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScriptRoute = ScriptRouteImport.update({
+  id: '/script',
+  path: '/script',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScriptLibraryRoute = ScriptLibraryRouteImport.update({
+  id: '/script-library',
+  path: '/script-library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBackgroundRoute = ApiBackgroundRouteImport.update({
@@ -47,6 +66,11 @@ const ApiGenerateRoute = ApiGenerateRouteImport.update({
   path: '/api/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScriptRoute = ApiScriptRouteImport.update({
+  id: '/api/script',
+  path: '/api/script',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFlowchartImageRoute = ApiPublicFlowchartImageRouteImport.update({
   id: '/api/public/flowchart-image',
   path: '/api/public/flowchart-image',
@@ -55,69 +79,97 @@ const ApiPublicFlowchartImageRoute = ApiPublicFlowchartImageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
+  '/script-library': typeof ScriptLibraryRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/script': typeof ApiScriptRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
+  '/script-library': typeof ScriptLibraryRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/script': typeof ApiScriptRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/background': typeof BackgroundRoute
   '/flowchart': typeof FlowchartRoute
+  '/script': typeof ScriptRoute
+  '/script-library': typeof ScriptLibraryRoute
   '/api/background': typeof ApiBackgroundRoute
   '/api/config': typeof ApiConfigRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/api/script': typeof ApiScriptRoute
   '/api/public/flowchart-image': typeof ApiPublicFlowchartImageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/background'
     | '/flowchart'
+    | '/script'
+    | '/script-library'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
+    | '/api/script'
     | '/api/public/flowchart-image'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/background'
     | '/flowchart'
+    | '/script'
+    | '/script-library'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
+    | '/api/script'
     | '/api/public/flowchart-image'
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/background'
     | '/flowchart'
+    | '/script'
+    | '/script-library'
     | '/api/background'
     | '/api/config'
     | '/api/generate'
+    | '/api/script'
     | '/api/public/flowchart-image'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   BackgroundRoute: typeof BackgroundRoute
   FlowchartRoute: typeof FlowchartRoute
+  ScriptRoute: typeof ScriptRoute
+  ScriptLibraryRoute: typeof ScriptLibraryRoute
   ApiBackgroundRoute: typeof ApiBackgroundRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
+  ApiScriptRoute: typeof ApiScriptRoute
   ApiPublicFlowchartImageRoute: typeof ApiPublicFlowchartImageRoute
 }
 
@@ -128,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/background': {
@@ -142,6 +201,20 @@ declare module '@tanstack/react-router' {
       path: '/flowchart'
       fullPath: '/flowchart'
       preLoaderRoute: typeof FlowchartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/script': {
+      id: '/script'
+      path: '/script'
+      fullPath: '/script'
+      preLoaderRoute: typeof ScriptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/script-library': {
+      id: '/script-library'
+      path: '/script-library'
+      fullPath: '/script-library'
+      preLoaderRoute: typeof ScriptLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/background': {
@@ -165,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/script': {
+      id: '/api/script'
+      path: '/api/script'
+      fullPath: '/api/script'
+      preLoaderRoute: typeof ApiScriptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/flowchart-image': {
       id: '/api/public/flowchart-image'
       path: '/api/public/flowchart-image'
@@ -177,11 +257,15 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   BackgroundRoute: BackgroundRoute,
   FlowchartRoute: FlowchartRoute,
+  ScriptRoute: ScriptRoute,
+  ScriptLibraryRoute: ScriptLibraryRoute,
   ApiBackgroundRoute: ApiBackgroundRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiGenerateRoute: ApiGenerateRoute,
+  ApiScriptRoute: ApiScriptRoute,
   ApiPublicFlowchartImageRoute: ApiPublicFlowchartImageRoute,
 }
 export const routeTree = rootRouteImport

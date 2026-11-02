@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793598998283,
+      "tag": "0000_script_workspace_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793599324527,
+      "tag": "0001_script_data_bounds",
+      "breakpoints": true
+    }
+  ]
+}
