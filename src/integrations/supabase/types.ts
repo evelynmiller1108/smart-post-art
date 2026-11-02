@@ -110,6 +110,24 @@ export type Database = {
         }
         Relationships: []
       }
+      script_request_log: {
+        Row: {
+          id: string
+          owner_id: string
+          requested_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          requested_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          requested_at?: string
+        }
+        Relationships: []
+      }
       script_rules: {
         Row: {
           content: string
@@ -210,7 +228,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      consume_script_quota: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never
