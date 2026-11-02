@@ -38,20 +38,26 @@ const aliases: Record<string, string[]> = {
 export function normalizeRecord(row: Record<string, unknown>): TablesInsert<'script_knowledge'> {
   const get = (key: string) => String(row[key] ?? aliases[key]?.map(a=>row[a]).find(v=>v!==undefined) ?? '').trim();
   if (!get('title')) throw new Error('缺少题目');
+  if (get('title').length > 200) throw new Error('题目最多200字');
   if (!get('original_text')) throw new Error('缺少原始全文，不导入占位稿件');
   if (get('original_text').length > 40000) throw new Error('原文超过40000字');
   const status = get('reference_status') || '普通';
   if (!['优选','普通','不建议作范文'].includes(status)) throw new Error('引用状态无效');
-  return { sequence:get('sequence'), title:get('title'), original_text:get('original_text'), primary_type:get('primary_type'), secondary_type:get('secondary_type'), template_id:get('template_id'), brand_exposure:get('brand_exposure'), quality_issues:get('quality_issues'), improvements:get('improvements'), reference_status:status, tags:get('tags').split(/[,，、;]/).filter(Boolean) };
+  const limits:Record<string,number>={sequence:80,primary_type:100,secondary_type:100,template_id:100,brand_exposure:1000,quality_issues:3000,improvements:3000};
+  for(const [key,limit]of Object.entries(limits))if(get(key).length>limit)throw new Error(`${aliases[key]?.[0] || key}超出长度限制`);
+  const tags=get('tags').split(/[,，、;]/).filter(Boolean);
+  if(tags.length>30 || tags.join(',').length>1900)throw new Error('标签最多30项，合计最多1900字');
+  return { sequence:get('sequence'), title:get('title'), original_text:get('original_text'), primary_type:get('primary_type'), secondary_type:get('secondary_type'), template_id:get('template_id'), brand_exposure:get('brand_exposure'), quality_issues:get('quality_issues'), improvements:get('improvements'), reference_status:status, tags };
 }
 export async function importRows(file: File): Promise<Record<string, unknown>[]> {
   validateDocument(file);
   if (/\.xlsx$/i.test(file.name)) {
     const { readSheet } = await import('read-excel-file/browser');
     const rows = await readSheet(file, 1);
-    if (rows.length > 501) throw new Error('单次最多500篇');
     const headers = rows.shift()?.map(String) ?? [];
-    return rows.filter(r=>r.some(v=>v!==null && v!=='')).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i] ?? ''])));
+    const records=rows.filter(r=>r.some(v=>v!==null && v!==''));
+    if(records.length>500)throw new Error('单次最多500篇');
+    return records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i] ?? ''])));
   }
   if (/\.csv$/i.test(file.name)) {
     const parsed = Papa.parse<Record<string, unknown>>(await file.text(), { header:true, skipEmptyLines:true });
