@@ -29,6 +29,13 @@
       "when": 1793600097899,
       "tag": "0003_lock_script_request_log_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793609269914,
+      "tag": "0004_save_script_draft_rpc",
+      "breakpoints": true
     }
   ]
 }

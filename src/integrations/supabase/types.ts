@@ -229,6 +229,40 @@ export type Database = {
     }
     Functions: {
       consume_script_quota: { Args: never; Returns: Json }
+      save_script_draft: {
+        Args: {
+          p_account: string
+          p_basic_info: string
+          p_category: string
+          p_draft_id: string
+          p_duration: number
+          p_input: Json
+          p_narration: string
+          p_quality_check: string
+          p_template_id: string
+          p_title: string
+        }
+        Returns: {
+          account: string
+          basic_info: string
+          category: string
+          duration: number
+          id: string
+          input: Json
+          narration: string
+          owner_id: string
+          quality_check: string
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "script_drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never
