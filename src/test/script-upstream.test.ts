@@ -64,3 +64,39 @@ describe('JSON模式配置', () => {
     expect(() => textConfig()).toThrow('strict 或 prompt');
   });
 });
+
+describe('输出上限 TEXT_API_MAX_TOKENS', () => {
+  it('默认2800，可设512..6000，越界或非整数拒绝', () => {
+    vi.stubEnv('TEXT_API_MODEL', 'gpt-6-luna');
+    vi.stubEnv('TEXT_API_MAX_TOKENS', '');
+    expect(textConfig().maxTokens).toBe(2800);
+    vi.stubEnv('TEXT_API_MAX_TOKENS', '6000');
+    expect(textConfig().maxTokens).toBe(6000);
+    vi.stubEnv('TEXT_API_MAX_TOKENS', '512');
+    expect(textConfig().maxTokens).toBe(512);
+    for (const bad of ['511', '6001', '3000.5', 'abc']) {
+      vi.stubEnv('TEXT_API_MAX_TOKENS', bad);
+      expect(() => textConfig()).toThrow('512到6000');
+    }
+  });
+});
+
+describe('网关转发失败 do_request_failed', () => {
+  const body = JSON.stringify({ error: { code: 'do_request_failed', type: 'new_api_error', message: 'upstream error: do request failed (request id: 2026110216280112345678901234567890ab)' } });
+  it('从说明中取出可读的请求ID，并不再重复在说明里', () => {
+    const info = describeUpstreamError(h(), body);
+    expect(info.requestId).toBe('2026110216280112345678901234567890ab');
+    expect(info.message).toBe('upstream error: do request failed');
+  });
+  it('提示网关转发失败、不是密钥问题，并保留代码', () => {
+    const m = upstreamUserMessage(500, describeUpstreamError(h(), body), 'strict');
+    expect(m).toContain('do_request_failed');
+    expect(m).toContain('不代表密钥无效');
+    expect(m).toContain('不保证解决');
+    expect(m).not.toContain('密钥无效或已过期');
+  });
+  it('请求ID中形似密钥的值仍被隐藏', () => {
+    const info = describeUpstreamError(h({ 'x-request-id': 'sk-abcdef1234567890' }), '{}');
+    expect(info.requestId).toBe('[已隐藏]');
+  });
+});

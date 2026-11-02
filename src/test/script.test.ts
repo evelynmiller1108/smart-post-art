@@ -59,3 +59,9 @@ describe('脚本服务安全',()=>{
   it('服务端流式限制超大请求',async()=>{await expect(boundedBody(new Request('https://example.test',{method:'POST',body:'x'.repeat(256*1024+1)}))).rejects.toMatchObject({status:413});});
   it('文本配置不误用图片密钥或模型',()=>{vi.stubEnv('TEXT_API_KEY','');vi.stubEnv('OPENAI_API_KEY','');vi.stubEnv('IMAGE_API_KEY','image-only');expect(textConfig().key).toBeFalsy();vi.stubEnv('TEXT_API_MODEL','gpt-image-2.5-flare');expect(()=>textConfig()).toThrow('文本模型');});
 });
+describe('连接测试接口', () => {
+  it('未登录不调用模型', async () => {
+    const { testConnection } = await import('@/lib/script/service.server');
+    await expect(testConnection(new Request('https://x.test/api/script-test', { method: 'POST' }), { json: true })).rejects.toMatchObject({ status: 401 });
+  });
+});

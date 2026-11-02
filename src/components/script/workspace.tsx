@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { ConnectionTest } from './connection-test';
 import { BookOpen, Copy, Download, Save, WandSparkles, FileText, History, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { accountOptions, emptySettings, loadSettings } from '@/lib/custom-accounts';
 import { blankOutput, coverCategory, estimateDuration, scriptCategories, type ScriptInput, type ScriptOutput } from '@/lib/script/model';
-import { callScript } from '@/lib/script/client';
+import { callScript, testScriptConnection } from '@/lib/script/client';
 import { downloadDocx, extractText } from '@/lib/script/files';
 import { fieldClass, ScriptField } from './fields';
 import { ScriptAccountButton, useScriptAuth } from '@/lib/script/auth';
@@ -65,6 +66,7 @@ export function ScriptWorkspace(){
         <details className="border-y border-border py-4"><summary className="cursor-pointer text-sm font-semibold">高级设置</summary><div className="mt-4 space-y-4"><ScriptField label="叙事模板"><select className={fieldClass} value={input.template} onChange={e=>patch('template',e.target.value)}><option value="auto">智能推荐</option>{templates.map(t=><option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}</select></ScriptField>{([['hook','钩子风格',['核心发现','痛点提问','反差观察']],['voice','口播风格',['自然纪实','清晰教学','观点评论']],['exposure','品牌露出',['无','自然','重点']],['emphasis','内容侧重点',['真实体验','产品价值','行业观察','操作教学']]] as const).map(([key,label,values])=><ScriptField label={label} key={key}><select className={fieldClass} value={input[key]} onChange={e=>setInput(i=>({...i,[key]:e.target.value}))}>{values.map(v=><option key={v}>{v}</option>)}</select></ScriptField>)}</div></details>
         <Button className="w-full" disabled={busy} onClick={()=>run()}><WandSparkles/>{busy?'处理中…':'AI生成脚本'}</Button>
         {!signed && <p className="text-xs text-muted-foreground">生成与保存需登录；内部稿件不会公开。</p>}
+        {signed && configured!==false && <ConnectionTest disabled={busy} run={testScriptConnection}/>}
       </section>
       <section className="min-w-0">
         <div className="flex flex-wrap gap-2 border-b border-border pb-4"><Button variant="outline" size="sm" disabled={!output.narration} onClick={()=>navigator.clipboard.writeText(whole.join('\n\n')).then(()=>setNotice('全文已复制')).catch(()=>setNotice('复制失败，请手动选择文字'))}><Copy/>全文复制</Button><Button variant="outline" size="sm" disabled={!output.narration} onClick={()=>downloadDocx(input.topic,whole).catch(e=>setNotice(e.message))}><Download/>下载docx</Button><Button variant="outline" size="sm" disabled={busy} onClick={save}><Save/>保存草稿 / 版本</Button><Button variant="outline" size="sm" disabled={!input.topic} onClick={handoff}><ImageIcon/>生成封面</Button></div>
