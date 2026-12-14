@@ -21,7 +21,7 @@ export type Database = {
           category: string
           duration: number
           id: string
-          input: Json
+          input: NonNullable<Json>
           narration: string
           owner_id: string
           quality_check: string
@@ -29,13 +29,14 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account?: string
           basic_info?: string
           category?: string
           duration?: number
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           narration?: string
           owner_id?: string
           quality_check?: string
@@ -49,7 +50,7 @@ export type Database = {
           category?: string
           duration?: number
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           narration?: string
           owner_id?: string
           quality_check?: string
@@ -76,6 +77,7 @@ export type Database = {
           template_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           brand_exposure?: string
           created_at?: string
@@ -116,6 +118,7 @@ export type Database = {
           owner_id: string
           requested_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           owner_id?: string
@@ -134,6 +137,7 @@ export type Database = {
           id: string
           kind: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           id: string
@@ -159,6 +163,7 @@ export type Database = {
           owner_id: string | null
           structure: string
         }
+        ComputedFields: never
         Insert: {
           case_numbers?: string
           category: string
@@ -195,6 +200,7 @@ export type Database = {
           owner_id: string
           quality_check: string
         }
+        ComputedFields: never
         Insert: {
           basic_info?: string
           created_at?: string
@@ -228,7 +234,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      consume_script_quota: { Args: never; Returns: Json }
+      consume_script_quota: { Args: Record<PropertyKey, never>; Returns: Json }
       save_script_draft: {
         Args: {
           p_account: string
@@ -248,7 +254,7 @@ export type Database = {
           category: string
           duration: number
           id: string
-          input: Json
+          input: NonNullable<Json>
           narration: string
           owner_id: string
           quality_check: string
