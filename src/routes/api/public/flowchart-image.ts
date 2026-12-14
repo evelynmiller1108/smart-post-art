@@ -23,13 +23,13 @@ export const Route = createFileRoute('/api/public/flowchart-image')({
     const { buildImageFlowPrompt } = await import('@/lib/flowchart/image-prompt.server');
     const prompt = buildImageFlowPrompt(text, style, direction);
     const sizes = direction === 'LR' ? ['1536x1024', '1792x1024', '1024x1024'] : direction === 'TB' ? ['1024x1536', '1024x1792', '768x1024', '1024x1024'] : ['1024x1024'];
-    const safeMessage = (value: string) => value.split(key).join('[已隐藏]').slice(0, 800);
+    const safeMessage = (value: string) => value.split(key).join('[已隐藏]').replace(/https?:\/\/[^\s"<>]+/gi, '[图片地址已隐藏]').slice(0, 800);
     for (const size of sizes) {
       let res: Response;
       try {
         res = await fetch(`${base}/images/generations`, {
           method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, prompt, size, n: 1 }),
+          body: JSON.stringify({ model, prompt, size, n: 1 }), signal: AbortSignal.timeout(120000),
         });
       } catch { return reply('无法连接图片服务，请检查服务地址或稍后重新生成。', 502); }
       if (!res.ok) {
@@ -40,22 +40,13 @@ export const Route = createFileRoute('/api/public/flowchart-image')({
       }
       const data = await res.json().catch(() => null);
       const item = data?.data?.[0];
+      console.info('flowchart_image_response', JSON.stringify({ host: new URL(base).hostname, model, status: res.status, format: item?.b64_json ? 'base64' : typeof item?.url === 'string' && item.url.startsWith('data:') ? 'inline' : item?.url ? 'url' : 'missing' }));
       let image: string;
-      if (typeof item?.b64_json === 'string' && item.b64_json.length) {
-        image = `data:image/png;base64,${item.b64_json}`;
-      } else if (typeof item?.url === 'string') {
-        try {
-          const url = new URL(item.url);
-          if (url.protocol !== 'https:' || url.username || url.password || url.hostname === 'localhost' || /^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[|0\.)/.test(url.hostname)) return reply('图片服务返回了不安全的图片地址。', 502);
-          const downloaded = await fetch(url, { redirect: 'error' });
-          const mime = downloaded.headers.get('content-type')?.split(';')[0];
-          if (!downloaded.ok || !mime || !['image/png', 'image/jpeg', 'image/webp'].includes(mime)) return reply('图片服务返回了图片地址，但图片下载失败或格式无效。', 502);
-          const bytes = new Uint8Array(await downloaded.arrayBuffer());
-          let binary = '';
-          for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-          image = `data:${mime};base64,${btoa(binary)}`;
-        } catch { return reply('图片服务返回了图片地址，但下载失败。', 502); }
-      } else { return reply('图片服务未返回图片（缺少 url 或 b64_json）。', 502); }
+      const { resolveFlowImage, ImageDownloadError } = await import('@/lib/flowchart/image-download.server');
+      try { image = await resolveFlowImage(item || {}, base, key); }
+      catch (error) {
+        return reply(error instanceof ImageDownloadError ? `${error.message}（${error.code}）` : '图片处理失败，请稍后重新生成。', 502);
+      }
       return Response.json({ image, size }, { headers: { 'Cache-Control': 'no-store' } });
     }
     return reply('图片服务不支持所选尺寸。', 400);
